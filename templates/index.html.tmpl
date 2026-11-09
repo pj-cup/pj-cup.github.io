@@ -45,7 +45,12 @@ $alt_links
     </div>
   </header>
 
-$latest_results  <section>
+$latest_results  <section class="forecast" id="forecast" hidden>
+    <h2>$l_forecast</h2>
+    <div class="table-scroll forecast-strip" data-forecast></div>
+    <p class="forecast-note">$l_forecast_note</p>
+  </section>
+  <section>
     <h2>$l_standings</h2>
 $league_progress    <div class="table-scroll">
 $standings_table
@@ -66,6 +71,7 @@ $player_cards
 $compare
 $match_dialog
 <script src="theme.js"></script>
+<script src="forecast.js"></script>
 <script src="player-card.js"></script>
 </body>
 </html>

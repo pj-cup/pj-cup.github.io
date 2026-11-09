@@ -65,6 +65,8 @@ TEXT = {
         "rules": "Rules",
         "description": "Tennis league standings and head-to-head results, updated {date}.",
         "standings": "Standings",
+        "forecast": "Weather forecast",
+        "forecast_note": "Hourly forecast at the court, from the Thai Meteorological Department.",
         "h2h": "Head-to-Head",
         "snapshot": "Snapshot: {date}",
         "source": "Source: {file}",
@@ -142,6 +144,8 @@ TEXT = {
         "rules": "กติกา",
         "description": "ตารางคะแนนและผลการพบกันของลีกเทนนิส อัปเดต {date}",
         "standings": "ตารางคะแนน",
+        "forecast": "พยากรณ์อากาศ",
+        "forecast_note": "พยากรณ์อากาศรายชั่วโมงบริเวณสนาม จากกรมอุตุนิยมวิทยา",
         "h2h": "ผลการพบกัน",
         "snapshot": "ข้อมูล ณ {date}",
         "source": "ที่มา: {file}",
@@ -632,6 +636,8 @@ def render_page(
         l_snapshot=te(lang, "snapshot", date=snapshot_date),
         l_theme_toggle=te(lang, "theme_toggle"),
         l_standings=te(lang, "standings"),
+        l_forecast=te(lang, "forecast"),
+        l_forecast_note=te(lang, "forecast_note"),
         l_h2h=te(lang, "h2h"),
         l_source=te(lang, "source", file=f"csv/{source_path.name}"),
         h2h_legend=render_h2h_legend(lang),
@@ -1343,11 +1349,14 @@ def main():
     (DOCS_DIR / "player-card.js").write_text(
         (TEMPLATE_DIR / "player-card.js").read_text(encoding="utf-8"), encoding="utf-8"
     )
+    (DOCS_DIR / "forecast.js").write_text(
+        (TEMPLATE_DIR / "forecast.js").read_text(encoding="utf-8"), encoding="utf-8"
+    )
     shutil.copyfile(LOGO_SOURCE, DOCS_DIR / "logo.png")
 
     print(
         f"Wrote {', '.join(str(DOCS_DIR / n) for n in written)}, {DOCS_DIR / 'style.css'}, "
-        f"{DOCS_DIR / 'theme.js'}, {DOCS_DIR / 'player-card.js'}, {DOCS_DIR / 'logo.png'} (from {LOGO_SOURCE.relative_to(ROOT)})"
+        f"{DOCS_DIR / 'theme.js'}, {DOCS_DIR / 'player-card.js'}, {DOCS_DIR / 'forecast.js'}, {DOCS_DIR / 'logo.png'} (from {LOGO_SOURCE.relative_to(ROOT)})"
     )
     print(f"Players: {len(players)}, standings rows: {len(standings)}")
 

@@ -197,6 +197,81 @@ section h2 {
   mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
 }
 
+/* Weather forecast strip (filled at runtime by forecast.js). */
+.fc-list {
+  display: flex;
+  list-style: none;
+  margin: 0;
+  padding: 0.5rem;
+  gap: 0.25rem;
+  width: max-content;
+}
+
+.fc-hour,
+.fc-day {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+}
+
+.fc-hour {
+  width: 3.25rem;
+  padding: 0.4rem 0;
+  gap: 0.2rem;
+}
+
+/* Morning playing window, 06:00–12:00. */
+.fc-hour.fc-morning {
+  background: color-mix(in srgb, var(--accent-soft) 60%, transparent);
+}
+
+.fc-hour.fc-now {
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.fc-day {
+  max-width: 4.5rem;
+  padding: 0.4rem 0.5rem;
+  margin-left: 0.25rem;
+  border-left: 2px solid var(--accent);
+  border-radius: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  color: var(--accent);
+}
+
+.fc-day:first-child { margin-left: 0; }
+
+.fc-time {
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.fc-now .fc-time { color: var(--accent); font-weight: 600; }
+
+.fc-icon {
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.fc-temp {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.forecast-note {
+  margin-top: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
 table {
   border-collapse: collapse;
   width: 100%;

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A static GitHub Pages site publishing standings and head-to-head results for a tennis league ("PJ Cup"). There is no server and no client-side data fetching — `docs/` is a fully pre-rendered static site regenerated from CSV data by a Python build script.
+A static GitHub Pages site publishing standings and head-to-head results for a tennis league ("PJ Cup"). There is no server, and the only client-side data fetch is the weather forecast (`forecast.js`) — everything else in `docs/` is a fully pre-rendered static site regenerated from CSV data by a Python build script.
 
 ## Commands
 
@@ -24,7 +24,7 @@ Exits non-zero if it finds a mismatch. No dependencies, no install step, no test
 
 ## Architecture
 
-**Data flow:** `csv/YYYYMMDD.csv` + `assets/logo_1000.png` → `build.py` → `docs/index.html` + `docs/en.html` + `docs/style.css` + `docs/theme.js` + `docs/player-card.js` + `docs/logo.png` + `docs/beta.html` + `docs/beta-en.html` + `docs/beta.css` + `docs/beta.js`
+**Data flow:** `csv/YYYYMMDD.csv` + `assets/logo_1000.png` → `build.py` → `docs/index.html` + `docs/en.html` + `docs/style.css` + `docs/theme.js` + `docs/player-card.js` + `docs/forecast.js` + `docs/logo.png` + `docs/beta.html` + `docs/beta-en.html` + `docs/beta.css` + `docs/beta.js`
 
 - **`csv/YYYYMMDD.csv`** — one full snapshot per matchday. Each file is self-contained (no merging across files; the only cross-file uses are the display-only rank-change indicator and the player-card rank history below); `build.py` always picks the *lexicographically latest* filename via `find_latest_snapshot()`, since `YYYYMMDD` sorts chronologically as a string. Adding a new matchday means adding a new dated file here, not editing the old one.
 
@@ -50,6 +50,7 @@ Exits non-zero if it finds a mismatch. No dependencies, no install step, no test
 
 - **League progress, Left and Max** (both pages). `player_match_stats()` also collects `remaining`, meaning each opponent whose cell in the player's own row is not a completed `result` (empty, `TBA` and single-set in-progress cells all count). `format_max_points()` is CSV `Pts` + 3 × remaining, labelled "if every remaining match is played", because empty/TBA cells are not a confirmed fixture list. `render_league_progress()` counts pairs where either mirrored cell is a `result` against all n·(n−1)/2 pairs and renders the `$league_progress` line and bar under the Standings heading. `index.html` shows `Left`/`Max` as the last two standings columns, each player card gets a "Still to play" block of opponent links (`render_remaining_block`), and `beta.html` adds an `x left · max N` line under `.ppm`. Display-only, never feeds standings.
 
+- **Weather forecast** (`index.html`/`en.html` only, first section, above Standings): `templates/forecast.js` (copied verbatim) fetches `https://diewland.com/apis/tmd/?lat=13.8137705&lon=100.5538978` at runtime — `{time: ["YYYY-MM-DDTHH", ...], cond: [TMD code 1–12], temp: [°C]}`, `time` in Bangkok local hours — drops hours before the current Bangkok hour, and renders an hourly strip (day labels, emoji per `cond`, rounded temp) into `#forecast [data-forecast]`. 06:00–12:00 tiles get a light `.fc-morning` tint (the current hour's `.fc-now` highlight wins). The section ships `hidden` and is only shown on success, so no-JS / API failure just hides it. Heading and note come from `TEXT` (`forecast`, `forecast_note`); runtime strings (condition names, Now/Today/Tomorrow) are in `forecast.js`'s own `I18N`. Not baked in by `build.py` because a forecast is stale long before the next matchday rebuild.
 - **Index table UI** (`index.html`/`en.html`; display-only):
   - Standings cells carry `col-<key>` classes (`col_class()`). `#` and Player are sticky, Pts is bold, the top 3 ranks get an accent bar, and `same` rank moves are hidden (CSS only, because `render_rank_move` is shared with beta). At ≤480px, GF, GA and Pts/MP are hidden so Pts stays on screen.
   - In `render_h2h_table`, `result` cells get a `win`/`draw`/`loss` tint class from `cell_outcome()`. The text stays verbatim.
@@ -65,7 +66,7 @@ Exits non-zero if it finds a mismatch. No dependencies, no install step, no test
 
 - **`assets/`** — hand-provided binary brand assets (currently just `logo_1000.png`), as opposed to `templates/`'s text sources. Not generated, not templated — if the logo changes, replace this file and rerun `build.py`.
 
-- **`templates/`** — HTML/CSS/JS sources. `templates/index.html.tmpl` and `templates/beta.html.tmpl` use `$placeholder` substitution (title, description, snapshot/page/image URLs, snapshot date, table/board HTML blocks, etc.), including Open Graph/Twitter Card meta tags (`SITE_URL` in `build.py`) so shared links preview with the site's title, description, and logo. Section order on both page sets: Latest results, Standings, Rank history (index pages only), Head-to-Head, Rules last (Latest results and Rank history are currently hidden by the `SHOW_*` flags). Because of `$` substitution, never put a literal `$` in an `*.html.tmpl`. `docs/` is 100% generated output and should never be hand-edited — always change `templates/`, `assets/`, or `build.py` and rerun.
+- **`templates/`** — HTML/CSS/JS sources. `templates/index.html.tmpl` and `templates/beta.html.tmpl` use `$placeholder` substitution (title, description, snapshot/page/image URLs, snapshot date, table/board HTML blocks, etc.), including Open Graph/Twitter Card meta tags (`SITE_URL` in `build.py`) so shared links preview with the site's title, description, and logo. Section order on both page sets: Latest results, Weather forecast (index pages only), Standings, Rank history (index pages only), Head-to-Head, Rules last (Latest results and Rank history are currently hidden by the `SHOW_*` flags). Because of `$` substitution, never put a literal `$` in an `*.html.tmpl`. `docs/` is 100% generated output and should never be hand-edited — always change `templates/`, `assets/`, or `build.py` and rerun.
 
 - **`beta.html`** — an animation-heavy, dark-only restyle of the same data, published alongside (not replacing) `index.html`. It is `noindex`, isn't linked from `index.html`, and links back to the classic view.
   - **Sources:** `templates/beta.html.tmpl`, `templates/beta.css.tmpl` (tokens on `:root`, dark-only), `templates/beta.js`. Standings render as ranked cards (`<ol class="board">`); the head-to-head grid is a tinted heatmap. `render_rules_section(section_class=...)` is shared with `index.html`.
