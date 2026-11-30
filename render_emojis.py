@@ -30,7 +30,7 @@ CHROME = os.environ.get(
     "CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 )
 
-# The page's JS from the face helpers up to the end of CREW0, before any
+# The page's JS from the face helpers up to the end of CREW0/GUEST0, before any
 # localStorage/DOM code (which starts at "let S=").
 START_MARK = "const ink="
 END_MARK = "let S="
@@ -47,10 +47,11 @@ const toPng=(svg,z)=>new Promise((res,rej)=>{const img=new Image();
 (async()=>{
   try{
     const out=[];
-    for(let i=0;i<CREW0.length;i++){
-      const svg=render(CREW0[i]),png={};
+    const faces=CREW0.map((c,i)=>[LBL[i],c]).concat(GUEST0.map((c,i)=>[GLBL[i],c]));
+    for(const [name,face] of faces){
+      const svg=render(face),png={};
       for(const z of SIZES)png[z]=await toPng(svg,z);
-      out.push({name:LBL[i],svg,png});
+      out.push({name,svg,png});
     }
     document.getElementById('out').textContent=JSON.stringify({ok:true,out});
   }catch(e){document.getElementById('out').textContent=JSON.stringify({ok:false,error:String(e)})}
@@ -65,7 +66,7 @@ def extract_js(page):
     if start < 0 or end < 0:
         sys.exit(f"error: could not find '{START_MARK}' … '{END_MARK}' in {MAKER_PAGE}")
     js = page[start:end]
-    for name in ("function render(", "const LBL=", "const CREW0="):
+    for name in ("function render(", "const LBL=", "const CREW0=", "const GLBL=", "const GUEST0="):
         if name not in js:
             sys.exit(f"error: '{name}' not found in the extracted JS of {MAKER_PAGE}")
     return js
@@ -121,7 +122,7 @@ def main():
                 base64.b64decode(url[len(prefix):])
             )
             count += 1
-        print(f"{item['name']:>6} → {key}.svg, " + ", ".join(f"{key}-{s}.png" for s in SIZES))
+        print(f"{item['name']:>10} → {key}.svg, " + ", ".join(f"{key}-{s}.png" for s in SIZES))
     print(f"Wrote {count} files for {len(results)} players to {EMOJI_DIR.relative_to(ROOT)}/")
 
 

@@ -282,6 +282,12 @@ const CREW0=[
   {skin:'#f0c9a4',hair:'parted',hairC:'#231c1a',eyes:'dot',brows:'worried',nose:'button',mouth:'calm'},
   {skin:'#efc49d',hair:'fringe',hairC:B,eyes:'sleepy',brows:'soft',nose:'button',mouth:'ajar'},
 ].map(c=>({...DEF,brows:'soft',...c}));
+// Generic guest faces for the session card maker (docs/book/); exported by render_emojis.py, not part of the crew editor.
+const GLBL=['Guest Boy','Guest Girl'];
+const GUEST0=[
+  {skin:'#e0ac7e',hair:'short',hairC:'#3b2a20',eyes:'dot',nose:'button',mouth:'smile',hat:'capb'},
+  {skin:'#f1c7a0',hair:'long',hairC:'#3b2a20',eyes:'big',eyeC:'#3b2a20',nose:'button',mouth:'smile',cheeks:'blush'},
+].map(c=>({...DEF,brows:'soft',...c}));
 let S={...DEF},tab='skin',active=null,crew=CREW0.map(c=>({...c}));const hist=[];
 try{S=clean(JSON.parse(localStorage.getItem(KEY)||'{}'),DEF)}catch(e){}
 try{const o=JSON.parse(localStorage.getItem(KEY+'-crew')||'null');if(Array.isArray(o)){crew=CREW0.map((d,i)=>o[i]?clean(o[i],d):{...d});if(crew[9].hair==='ombre')crew[9].hair='parted';[1,4,5,7].forEach(i=>{if(crew[i].hair==='short')crew[i].hair=CREW0[i].hair});const NINE_OLD={...DEF,skin:'#e6b98f',hair:'swept',hairC:B,eyes:'narrow',brows:'straight',nose:'button',mouth:'calm'};if(Object.keys(DEF).every(k=>crew[3][k]===NINE_OLD[k]))crew[3]={...CREW0[3]}}}catch(e){}

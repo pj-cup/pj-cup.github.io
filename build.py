@@ -17,6 +17,14 @@ DOCS_DIR = ROOT / "docs"
 TEMPLATE_DIR = ROOT / "templates"
 ASSETS_DIR = ROOT / "assets"
 LOGO_SOURCE = ASSETS_DIR / "pj_stadium_logo.png"
+# Court banners/logos for the hand-written session card maker (docs/book/index.html).
+BOOK_IMG_DIR = DOCS_DIR / "book" / "img"
+BOOK_ASSETS = [
+    "pj_stadium_banner.jpg",
+    "pj_stadium_logo.png",
+    "serve_and_social_banner.jpg",
+    "serve_and_social_logo.jpg",
+]
 SNAPSHOT_RE = re.compile(r"^\d{8}\.csv$")
 
 STANDINGS_COLUMNS = [
@@ -1381,11 +1389,15 @@ def main():
         (TEMPLATE_DIR / "forecast.js").read_text(encoding="utf-8"), encoding="utf-8"
     )
     shutil.copyfile(LOGO_SOURCE, DOCS_DIR / "logo.png")
+    BOOK_IMG_DIR.mkdir(parents=True, exist_ok=True)
+    for name in BOOK_ASSETS:
+        shutil.copyfile(ASSETS_DIR / name, BOOK_IMG_DIR / name)
 
     print(
         f"Wrote {', '.join(str(DOCS_DIR / n) for n in written)}, {DOCS_DIR / 'style.css'}, "
         f"{DOCS_DIR / 'theme.js'}, {DOCS_DIR / 'player-card.js'}, {DOCS_DIR / 'forecast.js'}, {DOCS_DIR / 'logo.png'} (from {LOGO_SOURCE.relative_to(ROOT)})"
     )
+    print(f"Copied {len(BOOK_ASSETS)} court images to {BOOK_IMG_DIR}")
     print(f"Players: {len(players)}, standings rows: {len(standings)}")
 
 
