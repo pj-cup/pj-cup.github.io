@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emoji Maker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful, sticker-shop friendly, but tidy like a real app
+   IDEA: a sticker sheet — you assemble a face, it pops out as a sticker
+   PICTURE: the big live emoji on a white sticker disc over a sunny yellow field
+   COLOUR and TYPE: emoji yellow #ffcf3f dominant, deep ink #1b1b3a, coral #ff5a5f accent; Fredoka
+   LAYOUT: sticker left, part picker right with tabs and live thumbnails; stacks on phones */
+:root{color-scheme:light dark;--bg:light-dark(#fffdf6,#15152b);--ink:light-dark(#1b1b3a,#f3f1ff);--mute:light-dark(#5d5b78,#b6b3d6);--card:light-dark(#ffffff,#202042);--line:light-dark(#ebe6d6,#34345e);--sun:light-dark(#ffcf3f,#e9b524);--coral:#ff5a5f;--tint:light-dark(#fff0f0,#3a2436)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Fredoka,"Baloo 2",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.top{padding-bottom:0;max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05;margin:0 0 6px;font-weight:700;text-wrap:balance}
+.top p{margin:0;color:var(--mute);max-width:60ch}
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,3vw,40px);max-width:1240px;margin:0 auto;align-items:start}
+.preview{position:sticky;top:16px}
+.stage{background:var(--sun);border-radius:28px;padding:clamp(20px,4vw,40px);display:grid;place-items:center;background-image:radial-gradient(rgba(255,255,255,.35) 2px,transparent 2.5px);background-size:22px 22px}
+.big{width:min(100%,340px);aspect-ratio:1;background:#fff;border-radius:50%;padding:7%;box-shadow:0 10px 0 rgba(0,0,0,.12),0 0 0 8px rgba(255,255,255,.6);transition:transform .25s}
+.big.pop{transform:scale(1.04) rotate(-2deg)}
+.big svg{width:100%;height:100%;display:block;overflow:visible}
+.inchat{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 4px 0;color:var(--mute);font-size:15px}
+.inchat span{display:inline-flex;align-items:end;gap:10px}
+.inchat svg{display:block}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.actions button{flex:1 1 90px}
+button{font:inherit;color:inherit;cursor:pointer}
+.actions button,.dlg button{min-height:46px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-weight:600;padding:0 10px}
+.actions button.pri,.dlg button.pri{background:var(--coral);border-color:var(--coral);color:#fff}
+.actions button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.editor{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:14px}
+.tabs{display:flex;gap:6px;padding-bottom:6px;overflow-x:auto;scrollbar-width:thin}
+.tabs button{flex:none;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid transparent;background:transparent;font-weight:600;color:var(--mute)}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+.panel{padding-top:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.opt{border:2px solid var(--line);background:var(--bg);border-radius:16px;padding:8px 6px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:44px}
+.opt svg{width:100%;aspect-ratio:1;display:block}
+.opt span{font-size:14px;color:var(--mute)}
+.opt.on{border-color:var(--coral);background:var(--tint)}
+.opt.on span{color:var(--ink);font-weight:600}
+h3{font-size:16px;margin:18px 2px 8px;font-weight:600}
+.sw{display:flex;flex-wrap:wrap;gap:10px}
+.dot{width:44px;height:44px;border-radius:50%;border:3px solid var(--card);background:var(--c);box-shadow:0 0 0 2px var(--line);padding:0;position:relative}
+.dot.on{box-shadow:0 0 0 3px var(--coral)}
+.custom{background:conic-gradient(#ff5a5f,#ffcf3f,#6bd36b,#3fa9f5,#a66cff,#ff5a5f);display:grid;place-items:center;overflow:hidden;cursor:pointer}
+.custom input{opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
+.hint{color:var(--mute);font-size:14px;margin:12px 2px 0}
+.dlg{position:fixed;inset:0;background:rgba(10,10,30,.55);display:grid;place-items:center;padding:16px;z-index:10}
+.dlg[hidden]{display:none}
+.box{background:var(--card);border-radius:24px;padding:20px;width:min(100%,380px);text-align:center}
+.box img{width:220px;max-width:100%;aspect-ratio:1;display:block;margin:0 auto 10px;background:repeating-conic-gradient(var(--line) 0 25%,transparent 0 50%) 0 0/20px 20px;border-radius:16px}
+.box p{margin:0 0 14px;color:var(--mute);font-size:15px}
+.box .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.crewband{max-width:1240px;margin:0 auto;padding-bottom:0}
+.court{background:#b9553c;color:#fff;border-radius:28px;padding:clamp(14px,2.5vw,24px);background-image:linear-gradient(90deg,transparent calc(50% - 2px),rgba(255,255,255,.55) calc(50% - 2px),rgba(255,255,255,.55) calc(50% + 2px),transparent calc(50% + 2px))}
+.chead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;margin-bottom:10px}
+.chead h2{margin:0;font-size:26px;line-height:1.1}
+.chead p{margin:2px 0 0;opacity:.9;font-size:15px}
+.cbtns{display:flex;flex-wrap:wrap;gap:8px}
+.cbtns button{min-height:44px;border-radius:14px;border:2px solid rgba(255,255,255,.7);background:transparent;color:#fff;font-weight:600;padding:0 14px}
+.cbtns button.pri{background:#fff;color:#7a2f1f;border-color:#fff}
+.cbtns button[hidden]{display:none}
+.crew{display:grid;gap:2px}
+.crow{display:flex;justify-content:center;gap:clamp(4px,1.6vw,14px)}
+.mate{width:clamp(52px,10vw,108px);background:transparent;border:3px solid transparent;border-radius:20px;padding:6px 4px 4px;color:#fff;display:flex;flex-direction:column;align-items:center}
+.mate svg{width:100%;aspect-ratio:1;display:block}
+.mate span{font-size:13px;white-space:nowrap}
+.mate.on{border-color:#fff;background:rgba(255,255,255,.16)}
+.url{width:100%;font:16px/1.4 ui-monospace,monospace;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);margin-bottom:12px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,30px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;opacity:0;transition:.25s;pointer-events:none;font-weight:500}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:820px){.app{grid-template-columns:minmax(0,1fr)}.preview{position:static}.big{width:min(100%,260px)}}
+@media(max-width:420px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.big,.toast{transition:none}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <h1>Make your own emoji</h1>
+  <p>Choose a skin tone, then build the face part by part: hair, eyes, brows, nose, mouth, ears and more. Save it as a PNG or copy the SVG.</p>
+</header>
+<section class="band crewband" aria-labelledby="crewT">
+  <div class="court">
+    <div class="chead">
+      <div><h2 id="crewT">Tennis crew</h2><p>Tap a player to edit their face. Changes save to that player.</p></div>
+      <div class="cbtns"><button id="stop" hidden>Stop editing</button><button id="reset">Reset crew</button><button id="shareCrew">Share crew</button><button id="grp" class="pri">Save group PNG</button></div>
+    </div>
+    <div id="crew" class="crew"></div>
+  </div>
+</section>
+<main class="band app">
+  <section class="preview" aria-label="Preview">
+    <div class="stage"><div id="big" class="big" role="img" aria-label="Your emoji"></div></div>
+    <div class="inchat">In a chat: <span id="tiny"></span></div>
+    <div class="actions">
+      <button id="rand" class="pri">Random</button>
+      <button id="undo" disabled>Undo</button>
+      <button id="svg">Copy SVG</button>
+      <button id="png">Save PNG</button>
+      <button id="share">Share</button>
+    </div>
+  </section>
+  <section class="editor" aria-label="Face parts">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div id="panel" class="panel" role="tabpanel"></div>
+  </section>
+</main>
+<div id="dlg" class="dlg" hidden>
+  <div class="box" role="dialog" aria-modal="true" aria-labelledby="dlgT">
+    <h3 id="dlgT" style="margin-top:0">Your emoji, 512 × 512</h3>
+    <img id="pngImg" alt="Your emoji as a PNG">
+    <p>Right-click the image and choose “Save image”, or long-press it on a phone.</p>
+    <div class="row"><button id="copyImg" class="pri">Copy image</button><button id="close">Close</button></div>
+  </div>
+</div>
+<div id="sdlg" class="dlg" hidden>
+  <div class="box" role="dialog" aria-modal="true" aria-labelledby="sdlgT">
+    <h3 id="sdlgT" style="margin-top:0">Share link</h3>
+    <p>Anyone who opens this link sees the same emoji.</p>
+    <input id="shareUrl" class="url" readonly aria-label="Share link">
+    <div class="row"><button id="copyUrl" class="pri">Copy link</button><button id="sclose">Close</button></div>
+  </div>
+</div>
+<div id="toast" class="toast" role="status"></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const ink='#2b1d16',D='#5a1f22',HEX=/^#[0-9a-f]{6}$/i;
+const shade=(h,f)=>{const n=parseInt(h.slice(1),16);return '#'+[(n>>16)&255,(n>>8)&255,n&255].map(v=>Math.min(255,Math.round(v*f)).toString(16).padStart(2,'0')).join('')};
+const M=p=>p+`<g transform="matrix(-1 0 0 1 200 0)">${p}</g>`;
+const st=(d,c,w=5)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const base=(c,o=1)=>`<path d="M30 102 Q28 32 100 32 Q172 32 170 102 Q156 62 100 60 Q44 62 30 102Z" fill="${c}" opacity="${o}"/>`;
+const ring=(cx,cy,R,r,c,from,to,step)=>{let o='';for(let a=from;a<=to;a+=step){const t=a*Math.PI/180;o+=`<circle cx="${(cx+R*Math.cos(t)).toFixed(1)}" cy="${(cy+R*Math.sin(t)).toFixed(1)}" r="${r}" fill="${c}"/>`}return o};
+const mus=c=>`<path d="M78 136 Q90 124 100 131 Q110 124 122 136 Q110 139 100 135 Q90 139 78 136Z" fill="${c}"/>`;
+
+const SKIN=[['#ffdbac','Light'],['#f1c27d','Medium-light'],['#e0ac69','Medium'],['#c68642','Medium-dark'],['#8d5524','Dark'],['#5c3a21','Deep'],['#ffcc33','Classic yellow']];
+const HC=[['#1d1a19','Black'],['#4a2e1e','Dark brown'],['#8a5631','Brown'],['#e2b75c','Blonde'],['#b5452b','Red'],['#bdb8b0','Gray'],['#f2f0ea','White'],['#e86aa6','Pink'],['#3f6fd8','Blue']];
+const EC=[['#5a3a22','Brown'],['#2f6fb0','Blue'],['#3c8a4f','Green'],['#8a6d3b','Hazel'],['#6b6f78','Gray'],['#1d1a19','Black']];
+
+const HAIR={
+  bald:['Bald',()=>['','']],
+  buzz:['Buzz',c=>['',base(c,.55)]],
+  short:['Short',c=>['',`<path d="M30 104 Q26 28 100 28 Q174 28 170 104 Q162 66 132 56 Q116 68 100 60 Q84 68 68 56 Q38 66 30 104Z" fill="${c}"/>`]],
+  crop:['Crop',c=>['',`<path d="M32 96 Q30 34 100 32 Q170 34 168 96 Q160 66 140 58 Q120 52 104 56 L100 50 Q70 50 52 62 Q38 72 32 96Z" fill="${c}"/>`+`<path d="M100 38 L102 52" fill="none" stroke="#fff" stroke-width="3" opacity=".2" stroke-linecap="round"/>`]],
+  neat:['Side part',c=>['',`<path d="M30 100 Q28 30 100 30 Q172 30 170 100 Q166 68 150 58 L120 54 Q96 52 72 58 Q42 64 30 100Z" fill="${c}"/>`+`<path d="M70 36 Q72 48 76 56" fill="none" stroke="#fff" stroke-width="3" opacity=".2" stroke-linecap="round"/>`+`<path d="M90 40 Q120 34 150 46" fill="none" stroke="#fff" stroke-width="3" opacity=".2" stroke-linecap="round"/>`]],
+  textured:['Textured',c=>['',`<path d="M30 98 Q26 52 44 44 L46 30 L58 38 L64 20 L76 32 L86 16 L96 30 L108 14 L116 30 L128 18 L134 34 L146 26 L150 42 Q174 52 170 98 Q160 66 130 60 Q100 56 70 60 Q40 66 30 98Z" fill="${c}" stroke="${c}" stroke-width="5" stroke-linejoin="round"/>`]],
+  bangs:['Bangs',c=>['',`<path d="M28 104 Q20 28 100 26 Q180 28 172 104 Q168 86 162 78 Q140 72 100 72 Q60 72 38 78 Q32 86 28 104Z" fill="${c}"/>`+`<path d="M64 46 Q100 34 136 46" fill="none" stroke="#fff" stroke-width="3" opacity=".2" stroke-linecap="round"/>`]],
+  curtain:['Curtain',c=>['',`<path d="M28 106 Q20 28 100 24 Q180 28 172 106 Q168 82 150 70 Q122 58 104 74 L100 60 L96 74 Q78 58 50 70 Q32 82 28 106Z" fill="${c}"/>`]],
+  undercut:['Undercut',c=>['',base(c,.4)+`<path d="M42 72 Q38 24 100 20 Q162 24 158 72 Q132 54 100 56 Q68 54 42 72Z" fill="${c}"/>`]],
+  spiky:['Spiky',c=>['',`<path d="M30 100 L34 52 L50 62 L56 30 L76 48 L90 16 L104 44 L122 18 L132 48 L148 32 L152 62 L168 54 L170 100 Q154 62 100 60 Q46 62 30 100Z" fill="${c}" stroke="${c}" stroke-width="2" stroke-linejoin="round"/>`]],
+  curly:['Curly',c=>['',base(c)+ring(100,103,66,17,c,190,350,16)]],
+  afro:['Afro',c=>[`<circle cx="100" cy="90" r="76" fill="${c}"/>`+ring(100,90,74,15,c,0,330,30),base(c)]],
+  locs:['Locs',c=>{const L=[[24,176],[38,168],[52,150],[148,150],[162,168],[176,176]];return[`<circle cx="100" cy="96" r="72" fill="${c}"/>`+L.map(([x,y])=>`<rect x="${x-7}" y="70" width="14" height="${y-70}" rx="7" fill="${c}"/>`).join(''),base(c)]}],
+  long:['Long',c=>[`<path d="M28 110 Q20 26 100 26 Q180 26 172 110 L176 186 Q150 196 140 168 L60 168 Q50 196 24 186Z" fill="${c}"/>`,`<path d="M30 106 Q26 30 100 30 Q172 30 170 104 Q156 54 98 58 Q66 78 30 106Z" fill="${c}"/>`]],
+  bun:['Bun',c=>[`<circle cx="100" cy="30" r="24" fill="${c}"/>`,base(c)]],
+  mohawk:['Mohawk',c=>['',base(c,.35)+`<path d="M86 62 Q82 14 100 4 Q118 14 114 62 Q100 56 86 62Z" fill="${c}"/>`]],
+  messy:['Messy',c=>['',`<path d="M28 104 Q12 52 38 34 Q40 16 60 20 Q70 4 90 14 Q104 2 120 14 Q140 6 150 24 Q170 24 166 44 Q186 64 172 104 Q166 70 150 62 Q100 50 50 62 Q34 72 28 104Z" fill="${c}" stroke="${c}" stroke-width="2" stroke-linejoin="round"/>`]],
+  parted:['Long parted',c=>[`<path d="M28 110 Q20 26 100 26 Q180 26 172 110 L176 186 Q150 196 140 168 L60 168 Q50 196 24 186Z" fill="${c}"/>`,`<path d="M30 110 Q24 28 100 26 Q176 28 170 110 Q164 60 106 44 L100 38 L94 44 Q36 60 30 110Z" fill="${c}"/>`]],
+  ombre:['Long ombré',c=>[`<path d="M28 110 Q20 26 100 26 Q180 26 172 110 L176 186 Q150 196 140 168 L60 168 Q50 196 24 186Z" fill="${c}"/><path d="M25 150 L24 186 Q50 196 60 168 L58 150Z M175 150 L176 186 Q150 196 140 168 L142 150Z" fill="#d8ad74"/>`,`<path d="M30 110 Q24 28 100 26 Q176 28 170 110 Q164 60 106 44 L100 38 L94 44 Q36 60 30 110Z" fill="${c}"/>`]],
+  fringe:['Side fringe',c=>['',`<path d="M28 110 Q16 28 100 22 Q184 28 172 106 Q168 82 160 72 Q134 60 112 64 Q82 70 64 88 Q50 96 42 114 Q34 110 28 110Z" fill="${c}"/><path d="M76 40 Q110 30 146 42" fill="none" stroke="#fff" stroke-width="3" opacity=".15" stroke-linecap="round"/>`]],
+  swept:['Swept up',c=>['',`<path d="M31 102 Q22 30 94 20 Q154 12 168 58 Q173 80 170 102 Q164 72 150 62 Q124 50 98 56 Q62 58 46 74 Q36 86 31 102Z" fill="${c}"/><path d="M70 40 Q100 28 140 34" fill="none" stroke="#fff" stroke-width="3" opacity=".18" stroke-linecap="round"/>`]],
+  shaggy:['Shaggy',c=>['',`<path d="M28 108 Q20 26 100 24 Q180 26 172 108 Q168 84 158 70 L150 88 L140 66 L126 86 L116 64 L102 84 L90 64 L78 86 L66 66 L54 88 L46 70 Q34 84 28 108Z" fill="${c}" stroke="${c}" stroke-width="2" stroke-linejoin="round"/>`]],
+};
+const dot=x=>`<ellipse cx="${x}" cy="98" rx="7" ry="9" fill="${ink}"/><circle cx="${x+2.5}" cy="94.5" r="2.2" fill="#fff"/>`;
+const arc=x=>st(`M${x-11} 101 Q${x} 88 ${x+11} 101`,ink,5);
+const bigEye=(x,e)=>`<ellipse cx="${x}" cy="98" rx="13" ry="14" fill="#fff" stroke="${ink}" stroke-width="2.5"/><circle cx="${x}" cy="100" r="8" fill="${e}"/><circle cx="${x}" cy="100" r="4" fill="${ink}"/><circle cx="${x+3}" cy="96" r="2.6" fill="#fff"/>`;
+const EYES={
+  dot:['Dots',()=>dot(72)+dot(128)],
+  big:['Big',e=>bigEye(72,e)+bigEye(128,e)],
+  happy:['Happy',()=>arc(72)+arc(128)],
+  sleepy:['Sleepy',()=>M(st('M60 97 Q72 105 84 97',ink,5)+st('M63 101 L59 106',ink,3))],
+  narrow:['Narrow',()=>[72,128].map(x=>`<path d="M${x-10} 99 Q${x} 91 ${x+10} 98 Q${x} 104 ${x-10} 99Z" fill="${ink}"/><circle cx="${x+2}" cy="97" r="1.6" fill="#fff"/>`).join('')],
+  wink:['Wink',()=>dot(72)+arc(128)],
+  hearts:['Hearts',()=>[72,128].map(x=>`<path d="M${x} 108 C${x-15} 97 ${x-9} 84 ${x} 92 C${x+9} 84 ${x+15} 97 ${x} 108Z" fill="#e8344e"/>`).join('')],
+};
+const BROWS={
+  none:['None',()=>''],
+  soft:['Soft',c=>M(st('M60 76 Q72 69 84 74',c,5))],
+  raised:['Raised',c=>M(st('M60 70 Q72 60 84 67',c,5))],
+  angry:['Angry',c=>M(st('M60 70 L86 80',c,6))],
+  worried:['Worried',c=>M(st('M60 78 L84 70',c,5))],
+  straight:['Straight',c=>M(st('M59 77 Q72 73 86 75',c,8))],
+  thick:['Thick',c=>M(st('M59 75 Q72 66 85 73',c,9))],
+};
+const NOSE={
+  none:['None',()=>''],
+  button:['Button',s=>`<ellipse cx="100" cy="120" rx="7" ry="5" fill="${s}"/>`],
+  line:['Line',s=>st('M101 106 Q93 121 103 124',s,4)],
+  wide:['Wide',s=>st('M89 119 Q91 127 100 126 Q109 127 111 119',s,4)+`<circle cx="95" cy="121" r="2.2" fill="${s}"/><circle cx="105" cy="121" r="2.2" fill="${s}"/>`],
+  pointy:['Pointy',s=>`<path d="M100 106 L92 124 L108 124Z" fill="${s}" stroke="${s}" stroke-width="3" stroke-linejoin="round"/>`],
+  clown:['Clown',()=>`<circle cx="100" cy="119" r="9" fill="#ff3b3b"/><circle cx="97" cy="116" r="2.5" fill="#fff" opacity=".7"/>`],
+};
+const grin=`<path d="M78 136 Q100 170 122 136Z" fill="${D}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`;
+const MOUTH={
+  smile:['Smile',()=>st('M80 138 Q100 156 120 138',ink,5)],
+  grin:['Grin',()=>grin+`<path d="M81 138 H119 Q118 143 115 145 H85 Q82 143 81 138Z" fill="#fff"/>`],
+  tongue:['Tongue',()=>grin+`<path d="M90 148 Q100 140 110 148 Q110 162 100 163 Q90 162 90 148Z" fill="#ff6f86" stroke="${ink}" stroke-width="2.5"/>`],
+  open:['Wow',()=>`<ellipse cx="100" cy="145" rx="9" ry="11" fill="${D}" stroke="${ink}" stroke-width="3"/>`],
+  ajar:['Parted',()=>`<path d="M89 147 Q100 141 111 146 Q101 154 89 147Z" fill="${D}" stroke="${ink}" stroke-width="2.5" stroke-linejoin="round"/>`],
+  pout:['Pout',()=>`<path d="M88 146 Q100 139 112 146 Q100 153 88 146Z" fill="#b8676a" stroke="${ink}" stroke-width="2.5" stroke-linejoin="round"/>`],
+  calm:['Calm',()=>st('M89 145 Q100 149 111 145',ink,4)],
+  flat:['Flat',()=>st('M86 145 H114',ink,5)],
+  sad:['Sad',()=>st('M82 151 Q100 135 118 151',ink,5)],
+  smirk:['Smirk',()=>st('M84 145 Q104 151 118 136',ink,5)],
+};
+const EARS={
+  none:['None',()=>''],
+  round:['Round',(k,s)=>M(`<circle cx="33" cy="110" r="14" fill="${k}"/>`+st('M29 104 Q37 110 31 118',s,3))],
+  big:['Big',(k,s)=>M(`<circle cx="30" cy="108" r="21" fill="${k}"/>`+st('M24 100 Q36 108 27 120',s,3.5))],
+  pointy:['Elf',(k,s)=>M(`<path d="M40 96 Q16 76 6 70 Q12 108 38 128Z" fill="${k}"/>`+st('M30 98 Q20 92 16 88 Q20 106 32 116',s,3))],
+};
+const BEARD={
+  none:['None',()=>''],
+  stubble:['Stubble',c=>`<path d="M36.8 135 A70 70 0 0 0 163.2 135 Q150 160 100 160 Q50 160 36.8 135Z" fill="${c}" opacity=".28"/>`],
+  full:['Full',c=>`<path d="M32 108 Q34 186 100 186 Q166 186 168 108 Q156 164 100 162 Q44 164 32 108Z" fill="${c}"/>`+mus(c)],
+  mustache:['Mustache',c=>mus(c)],
+  goatee:['Goatee',c=>`<path d="M86 154 Q100 150 114 154 Q112 174 100 176 Q88 174 86 154Z" fill="${c}"/>`],
+};
+const GL={
+  none:['None',()=>''],
+  round:['Round',()=>`<g fill="none" stroke="${ink}" stroke-width="3.5"><circle cx="72" cy="98" r="17"/><circle cx="128" cy="98" r="17"/><path d="M89 96 Q100 89 111 96 M55 95 L32 90 M145 95 L168 90"/></g>`],
+  square:['Square',()=>`<g fill="none" stroke="${ink}" stroke-width="3.5" stroke-linejoin="round"><rect x="53" y="84" width="38" height="28" rx="6"/><rect x="109" y="84" width="38" height="28" rx="6"/><path d="M91 95 Q100 90 109 95 M53 94 L32 90 M147 94 L168 90"/></g>`],
+  thin:['Thin',()=>`<g fill="none" stroke="#3b3b44" stroke-width="2.5" stroke-linejoin="round"><rect x="55" y="87" width="34" height="23" rx="9"/><rect x="111" y="87" width="34" height="23" rx="9"/><path d="M89 96 Q100 91 111 96 M55 95 L32 91 M145 95 L168 91"/></g>`],
+  shades:['Shades',()=>`<g stroke="${ink}" stroke-width="3" stroke-linejoin="round"><path d="M50 86 H94 Q94 112 74 112 Q52 112 50 86Z M106 86 H150 Q148 112 126 112 Q106 112 106 86Z" fill="#141428"/><path d="M94 90 H106 M50 88 L32 90 M150 88 L168 90" fill="none"/></g><path d="M58 92 L66 92 M114 92 L122 92" stroke="#fff" stroke-width="3" opacity=".5" stroke-linecap="round"/>`],
+};
+const CH={
+  none:['None',()=>''],
+  blush:['Blush',()=>M(`<ellipse cx="58" cy="127" rx="12" ry="7" fill="#ff6f86" opacity=".42"/>`)],
+  freckles:['Freckles',s=>M([[56,120],[64,126],[51,128],[63,117],[58,131]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.9" fill="${s}"/>`).join(''))],
+};
+const cap=(c,b)=>`<path d="M30 86 Q28 22 100 22 Q172 22 170 86 Q100 72 30 86Z" fill="${c}"/><path d="M60 40 Q100 30 140 40" fill="none" stroke="${b}" stroke-width="2" opacity=".5"/><circle cx="100" cy="24" r="4" fill="${b}"/><path d="M34 82 Q100 64 166 82 Q170 94 156 94 Q100 80 44 94 Q30 94 34 82Z" fill="${b}"/>`;
+const HAT={
+  none:['None',()=>''],
+  cap:['White cap',()=>cap('#f7f7f4','#dcdcd6')],
+  capb:['Black cap',()=>cap('#26262c','#3a3a42')],
+  beanie:['Beanie',()=>`<path d="M30 90 Q28 22 100 20 Q172 22 170 90Z" fill="#e2483d"/><rect x="26" y="76" width="148" height="20" rx="10" fill="#c23a31"/><circle cx="100" cy="18" r="10" fill="#f2f0ea"/>`],
+};
+const SKINSET=Object.fromEntries(SKIN.map(([v,l])=>[v,[l]]));
+
+function render(s,vb='0 0 200 200'){
+  const k=s.skin,sh=shade(k,.78),[hb,hf]=HAIR[s.hair][1](s.hairC);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}">${hb}${EARS[s.ears][1](k,sh)}<circle cx="100" cy="105" r="70" fill="${k}"/><ellipse cx="76" cy="64" rx="24" ry="11" fill="#fff" opacity=".22" transform="rotate(-24 76 64)"/>${CH[s.cheeks][1](shade(k,.6))}${BEARD[s.beard][1](s.hairC)}${hf}${BROWS[s.brows][1](s.hairC)}${HAT[s.hat][1]()}${EYES[s.eyes][1](s.eyeC)}${NOSE[s.nose][1](sh)}${MOUTH[s.mouth][1]()}${GL[s.glasses][1]()}</svg>`;
+}
+
+const TABS=[
+  {id:'skin',label:'Skin',key:'skin',set:SKINSET,sw:['skin',[],'Custom skin tone']},
+  {id:'hair',label:'Hair',key:'hair',set:HAIR,sw:['hairC',HC,'Hair colour']},
+  {id:'eyes',label:'Eyes',key:'eyes',set:EYES,vb:'40 62 120 76',sw:['eyeC',EC,'Eye colour (for Big eyes)']},
+  {id:'brows',label:'Brows',key:'brows',set:BROWS,vb:'40 52 120 76'},
+  {id:'nose',label:'Nose',key:'nose',set:NOSE,vb:'58 92 84 60'},
+  {id:'mouth',label:'Mouth',key:'mouth',set:MOUTH,vb:'56 112 88 64'},
+  {id:'ears',label:'Ears',key:'ears',set:EARS},
+  {id:'beard',label:'Beard',key:'beard',set:BEARD,vb:'14 84 172 108'},
+  {id:'glasses',label:'Glasses',key:'glasses',set:GL,vb:'22 58 156 80'},
+  {id:'hat',label:'Hat',key:'hat',set:HAT},
+  {id:'cheeks',label:'Cheeks',key:'cheeks',set:CH,vb:'30 84 140 76'},
+];
+const VAL={skin:null,hair:HAIR,hairC:null,eyes:EYES,eyeC:null,brows:BROWS,nose:NOSE,mouth:MOUTH,ears:EARS,beard:BEARD,glasses:GL,cheeks:CH,hat:HAT};
+const DEF={skin:'#8d5524',hair:'afro',hairC:'#1d1a19',eyes:'big',eyeC:'#5a3a22',brows:'soft',nose:'button',mouth:'smile',ears:'round',beard:'none',glasses:'none',cheeks:'none',hat:'none'};
+const KEY='emoji-maker-v1';
+const clean=(o,fb)=>{const r={...fb};if(o&&typeof o==='object')for(const k in DEF){const v=o[k];if(typeof v==='string'&&(VAL[k]?Object.hasOwn(VAL[k],v):HEX.test(v)))r[k]=v}return r};
+const B='#1d1a19';
+const LBL=['Bank','Diew','Zid','Nine','Fight','Moo','Arm','Ohm','Golf','Prew','Nat'];
+const CREW0=[
+  {skin:'#e8b68a',hair:'shaggy',hairC:B,eyes:'happy',brows:'none',nose:'button',mouth:'smile'},
+  {skin:'#c98d5e',hair:'crop',hairC:B,eyes:'dot',nose:'wide',mouth:'grin'},
+  {skin:'#a8703f',hair:'buzz',hairC:B,eyes:'dot',nose:'wide',mouth:'smile',glasses:'round',hat:'cap',beard:'mustache'},
+  {skin:'#e6b98f',hair:'swept',hairC:B,eyes:'narrow',brows:'straight',nose:'button',mouth:'calm'},
+  {skin:'#d29a68',hair:'textured',hairC:B,eyes:'happy',nose:'button',mouth:'grin'},
+  {skin:'#e6b17e',hair:'neat',hairC:B,eyes:'dot',nose:'button',mouth:'smile',glasses:'thin'},
+  {skin:'#d6a070',hair:'buzz',hairC:B,eyes:'happy',nose:'wide',mouth:'smile',hat:'cap',beard:'stubble',cheeks:'blush'},
+  {skin:'#e2ad7c',hair:'bangs',hairC:B,eyes:'happy',nose:'button',mouth:'grin'},
+  {skin:'#e4b08a',hair:'messy',hairC:B,eyes:'narrow',brows:'angry',nose:'wide',mouth:'pout',glasses:'thin',beard:'stubble'},
+  {skin:'#f0c9a4',hair:'parted',hairC:'#231c1a',eyes:'dot',brows:'worried',nose:'button',mouth:'calm'},
+  {skin:'#efc49d',hair:'fringe',hairC:B,eyes:'sleepy',brows:'soft',nose:'button',mouth:'ajar'},
+].map(c=>({...DEF,brows:'soft',...c}));
+let S={...DEF},tab='skin',active=null,crew=CREW0.map(c=>({...c}));const hist=[];
+try{S=clean(JSON.parse(localStorage.getItem(KEY)||'{}'),DEF)}catch(e){}
+try{const o=JSON.parse(localStorage.getItem(KEY+'-crew')||'null');if(Array.isArray(o)){crew=CREW0.map((d,i)=>o[i]?clean(o[i],d):{...d});if(crew[9].hair==='ombre')crew[9].hair='parted';[1,4,5,7].forEach(i=>{if(crew[i].hair==='short')crew[i].hair=CREW0[i].hair})}}catch(e){}
+const KEYS=Object.keys(DEF);
+const enc=s=>KEYS.map(k=>s[k].replace('#','')).join('.');
+const dec=(str,fb)=>{const p=String(str).split('.'),o={};KEYS.forEach((k,i)=>{if(p[i])o[k]=VAL[k]?p[i]:'#'+p[i]});return clean(o,fb)};
+try{const q=new URLSearchParams(location.search);
+  if(q.get('c')){const L=q.get('c').split('~');crew=CREW0.map((d,i)=>L[i]?dec(L[i],d):{...d})}
+  if(q.get('e')){S=dec(q.get('e'),DEF);active=null}
+}catch(e){}
+const pageUrl=()=>location.href.split(/[?#]/)[0];
+async function share(url,title){
+  if(navigator.share){try{await navigator.share({title,url});return}catch(e){if(e&&e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(url);toast('Link copied');return}catch(e){}
+  $('shareUrl').value=url;$('sdlg').hidden=false;$('shareUrl').select();
+}
+function crewView(){
+  const tile=i=>`<button class="mate${active===i?' on':''}" data-i="${i}" aria-pressed="${active===i}">${render(crew[i])}<span>${LBL[i]}</span></button>`;
+  $('crew').innerHTML=[0,6].map(a=>`<div class="crow">${crew.slice(a,a+6).map((_,j)=>tile(a+j)).join('')}</div>`).join('');
+  $('stop').hidden=active===null;
+}
+function groupSvg(){return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 460">`+crew.map((s,i)=>{const x=i%6*200+(i>=6?100:0),y=Math.floor(i/6)*230;return render(s).replace('<svg ',`<svg x="${x}" y="${y}" width="200" height="200" `)+`<text x="${x+100}" y="${y+218}" text-anchor="middle" font-family="Fredoka,Arial,sans-serif" font-size="24" font-weight="600" fill="#1b1b3a">${LBL[i]}</text>`}).join('')+'</svg>'}
+
+function tabs(){$('tabs').innerHTML=TABS.map(t=>`<button role="tab" id="t-${t.id}" data-t="${t.id}" aria-selected="${t.id===tab}">${t.label}</button>`).join('')}
+const opt=(k,v,l,vb)=>`<button class="opt${S[k]===v?' on':''}" data-k="${k}" data-v="${v}" aria-pressed="${S[k]===v}">${render({...S,[k]:v},vb)}<span>${l}</span></button>`;
+function panel(){
+  const t=TABS.find(x=>x.id===tab);let h=`<div class="grid">${Object.entries(t.set).map(([v,[l]])=>opt(t.key,v,l,t.vb)).join('')}</div>`;
+  if(t.sw){const[k,list,label]=t.sw;h+=`<h3>${label}</h3><div class="sw">${list.map(([v,l])=>`<button class="dot${S[k]===v?' on':''}" data-k="${k}" data-v="${v}" style="--c:${v}" aria-label="${l}" title="${l}"></button>`).join('')}<label class="dot custom" title="Pick any colour"><input type="color" data-k="${k}" value="${S[k]}" aria-label="Pick any colour"></label></div>`}
+  if(t.id==='beard')h+=`<p class="hint">Beards use the hair colour from the Hair tab.</p>`;
+  $('panel').innerHTML=h;$('panel').setAttribute('aria-labelledby','t-'+tab);
+}
+function preview(pop){
+  $('big').innerHTML=render(S);
+  $('tiny').innerHTML=[20,32,48].map(z=>render(S).replace('<svg ',`<svg width="${z}" height="${z}" `)).join('');
+  $('undo').disabled=!hist.length;
+  if(active!==null){crew[active]={...S};crewView()}
+  try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(KEY+'-crew',JSON.stringify(crew))}catch(e){}
+  if(pop){const b=$('big');b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');setTimeout(()=>b.classList.remove('pop'),250)}
+}
+function set(k,v){if(S[k]===v)return;hist.push({...S});if(hist.length>60)hist.shift();S[k]=v;preview(true);panel()}
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),1800)}
+
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;tab=b.dataset.t;tabs();panel()});
+$('tabs').addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const i=TABS.findIndex(t=>t.id===tab),n=(i+(e.key==='ArrowRight'?1:-1)+TABS.length)%TABS.length;tab=TABS[n].id;tabs();panel();$('t-'+tab).focus();$('t-'+tab).scrollIntoView({block:'nearest',inline:'nearest'})});
+$('panel').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)set(b.dataset.k,b.dataset.v)});
+let snap=null;
+$('panel').addEventListener('input',e=>{const i=e.target;if(i.type!=='color'||!HEX.test(i.value))return;if(!snap)snap={...S};S[i.dataset.k]=i.value;preview(false)});
+$('panel').addEventListener('change',e=>{if(e.target.type!=='color')return;if(snap){hist.push(snap);snap=null}preview(false);panel()});
+$('undo').addEventListener('click',()=>{if(!hist.length)return;S=hist.pop();preview(true);panel()});
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+$('rand').addEventListener('click',()=>{hist.push({...S});const k=o=>pick(Object.keys(o));S={skin:pick(SKIN)[0],hair:k(HAIR),hairC:pick(HC)[0],eyes:k(EYES),eyeC:pick(EC)[0],brows:k(BROWS),nose:k(NOSE),mouth:k(MOUTH),ears:k(EARS),beard:Math.random()<.6?'none':k(BEARD),glasses:Math.random()<.6?'none':k(GL),cheeks:k(CH),hat:Math.random()<.7?'none':k(HAT)};preview(true);panel()});
+$('svg').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(render(S));toast('SVG copied')}catch(e){toast('Copy was blocked by the browser')}});
+let canvas=null;
+function toPng(str,w,h){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);res(c)};img.onerror=rej;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(str.replace('<svg ',`<svg width="${w}" height="${h}" `))})}
+async function showPng(str,w,h,title){try{canvas=await toPng(str,w,h);$('dlgT').textContent=title;$('pngImg').style.aspectRatio=w+'/'+h;$('pngImg').src=canvas.toDataURL('image/png');$('dlg').hidden=false;$('copyImg').focus()}catch(e){toast('Could not make the PNG')}}
+$('png').addEventListener('click',()=>showPng(render(S),512,512,'Your emoji, 512 × 512'));
+$('grp').addEventListener('click',()=>showPng(groupSvg(),2400,920,'Tennis crew, 2400 × 920'));
+$('crew').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;if(active===i)return;hist.push({...S});active=i;S={...crew[i]};preview(true);panel();crewView();if(innerWidth<=820)$('big').scrollIntoView({behavior:'smooth',block:'center'})});
+$('share').addEventListener('click',()=>share(pageUrl()+'?e='+enc(S),'My emoji'));
+$('shareCrew').addEventListener('click',()=>share(pageUrl()+'?c='+crew.map(enc).join('~'),'Tennis crew emoji'));
+$('copyUrl').addEventListener('click',async()=>{const i=$('shareUrl');i.select();try{await navigator.clipboard.writeText(i.value);toast('Link copied')}catch(e){try{document.execCommand('copy');toast('Link copied')}catch(e2){toast('Select the link and copy it')}}});
+const sclose=()=>{$('sdlg').hidden=true;$('share').focus()};
+$('sclose').addEventListener('click',sclose);
+$('sdlg').addEventListener('click',e=>{if(e.target.id==='sdlg')sclose()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sdlg').hidden)sclose()});
+$('stop').addEventListener('click',()=>{active=null;crewView();toast('Edits now go to a free emoji')});
+$('reset').addEventListener('click',()=>{crew=CREW0.map(c=>({...c}));if(active!==null){S={...crew[active]}}preview(true);panel();crewView();toast('Crew reset')});
+$('copyImg').addEventListener('click',async()=>{try{const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);toast('Image copied')}catch(e){toast('Copy blocked: right-click the image instead')}});
+const close=()=>{$('dlg').hidden=true;$('png').focus()};
+$('close').addEventListener('click',close);
+$('dlg').addEventListener('click',e=>{if(e.target.id==='dlg')close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dlg').hidden)close()});
+
+crewView();tabs();panel();preview(false);
+}
+</script>
+</body>
+</html>
