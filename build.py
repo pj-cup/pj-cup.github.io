@@ -16,7 +16,7 @@ CSV_DIR = ROOT / "csv"
 DOCS_DIR = ROOT / "docs"
 TEMPLATE_DIR = ROOT / "templates"
 ASSETS_DIR = ROOT / "assets"
-LOGO_SOURCE = ASSETS_DIR / "logo_1000.png"
+LOGO_SOURCE = ASSETS_DIR / "pj_stadium_logo.png"
 SNAPSHOT_RE = re.compile(r"^\d{8}\.csv$")
 
 STANDINGS_COLUMNS = [

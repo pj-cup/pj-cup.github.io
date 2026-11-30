@@ -12,7 +12,7 @@ python3 build.py
 
 This reads the latest dated CSV in `csv/` and writes `docs/index.html`, `docs/style.css`, `docs/theme.js`, and `docs/logo.png`, plus the animated dark-mode preview `docs/beta.html` (with `docs/beta.css` and `docs/beta.js`).
 
-To change the logo, replace `assets/logo_1000.png` and rerun the build.
+To change the logo, replace `assets/pj_stadium_logo.png` and rerun the build.
 
 ## Crew emojis
 
