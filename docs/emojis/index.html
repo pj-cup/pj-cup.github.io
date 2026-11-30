@@ -20,6 +20,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Fredoka,"Balo
 .top{padding-bottom:0;max-width:1240px;margin:0 auto}
 h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05;margin:0 0 6px;font-weight:700;text-wrap:balance}
 .top p{margin:0;color:var(--mute);max-width:60ch}
+.back{display:inline-block;margin:0 0 10px;color:var(--mute);font-size:15px;font-weight:500}
+.back:hover{color:var(--ink)}
 .app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,3vw,40px);max-width:1240px;margin:0 auto;align-items:start}
 .preview{position:sticky;top:16px}
 .stage{background:var(--sun);border-radius:28px;padding:clamp(20px,4vw,40px);display:grid;place-items:center;background-image:radial-gradient(rgba(255,255,255,.35) 2px,transparent 2.5px);background-size:22px 22px}
@@ -84,6 +86,7 @@ h3{font-size:16px;margin:18px 2px 8px;font-weight:600}
 </head>
 <body>
 <header class="band top">
+  <a class="back" href="../">← Standings</a>
   <h1>Make your own emoji</h1>
   <p>Choose a skin tone, then build the face part by part: hair, eyes, brows, nose, mouth, ears and more. Save it as a PNG or copy the SVG.</p>
 </header>
