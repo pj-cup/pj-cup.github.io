@@ -14,6 +14,16 @@ This reads the latest dated CSV in `csv/` and writes `docs/index.html`, `docs/st
 
 To change the logo, replace `assets/logo_1000.png` and rerun the build.
 
+## Crew emojis
+
+Render each crew member's emoji from the emoji maker page (`docs/emojis/index.html`) to files the site can use:
+
+```
+python3 render_emojis.py
+```
+
+This writes `docs/emojis/<name>.svg` plus `<name>-64.png`, `<name>-128.png` and `<name>-256.png` (e.g. `diew-128.png`). It needs Google Chrome (set `CHROME=/path/to/chrome` if it isn't in `/Applications`). Rerun after changing a face in `CREW0`.
+
 ## Verify
 
 Check that a snapshot's match results and standings are consistent with each other before publishing:
