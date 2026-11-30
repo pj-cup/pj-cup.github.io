@@ -46,9 +46,15 @@ STANDINGS_COLUMNS = [
 # One pre-rendered page per language. English strings are the original literals;
 # every key must exist in both languages. Runtime strings live in player-card.js (I18N).
 LANGS = {
-    "th": {"index": "index.html", "beta": "beta.html", "locale": "th_TH", "label": "ไทย"},
-    "en": {"index": "en.html", "beta": "beta-en.html", "locale": "en_US", "label": "EN"},
+    "en": {"index": "index.html", "locale": "en_US", "label": "EN"},
+    "th": {"index": "th.html", "locale": "th_TH", "label": "ไทย"},
 }
+DEFAULT_LANG = "en"  # served at the site root (index.html)
+# Old URL of the English index (before English became the default): now a redirect to "./".
+LEGACY_REDIRECTS = ["en.html"]
+# The beta page exists in English only (no language switch).
+BETA_LANG = "en"
+BETA_PAGE = "beta.html"
 
 # Plain text only (no markup or entities): escape with te() when it goes into HTML.
 TEXT = {
@@ -597,19 +603,18 @@ SHOW_RANK_CHART = False  # all-player "Rank history" section on the index pages
 
 
 def page_url(lang, page):
-    """Public URL of a page; the Thai index is the site root."""
+    """Public URL of a page; the default-language index is the site root."""
     name = LANGS[lang][page]
     return SITE_URL if name == "index.html" else f"{SITE_URL}{name}"
 
 
 def lang_head(lang, page):
     """`lang`, og:locale, hreflang alternates and the TH/EN switch for one page."""
-    # The beta pages are noindex, so search engines would ignore their alternates.
-    alt_links = "" if page == "beta" else "".join(
+    alt_links = "".join(
         f'<link rel="alternate" hreflang="{code}" href="{page_url(code, page)}">\n'
         for code in LANGS
-    ) + f'<link rel="alternate" hreflang="x-default" href="{page_url("th", page)}">'
-    # "./" rather than "index.html", so the Thai index keeps the site-root URL used everywhere else.
+    ) + f'<link rel="alternate" hreflang="x-default" href="{page_url(DEFAULT_LANG, page)}">'
+    # "./" rather than "index.html", so the default index keeps the site-root URL used everywhere else.
     links = "".join(
         f'<span aria-current="true">{info["label"]}</span>' if code == lang
         else f'<a href="{"./" if info[page] == "index.html" else info[page]}" hreflang="{code}" '
@@ -1293,16 +1298,19 @@ def render_beta_page(
     template = Template((TEMPLATE_DIR / "beta.html.tmpl").read_text(encoding="utf-8"))
     description = t(lang, "description", date=snapshot_date)
     return template.substitute(
-        **lang_head(lang, "beta"),
+        lang=lang,
+        og_locale=LANGS[lang]["locale"],
+        alt_links="",  # noindex and single-language, so no hreflang alternates
+        lang_toggle="",
         title=SITE_TITLE,
         description=html.escape(description),
-        page_url=page_url(lang, "beta"),
+        page_url=f"{SITE_URL}{BETA_PAGE}",
         image_url=f"{SITE_URL}logo.png",
         l_beta=te(lang, "beta_suffix"),
         l_snapshot=te(lang, "snapshot", date=snapshot_date),
         l_tap_to_skip=te(lang, "tap_to_skip"),
         l_classic_view=te(lang, "classic_view"),
-        classic_href=LANGS[lang]["index"],
+        classic_href="./" if LANGS[lang]["index"] == "index.html" else LANGS[lang]["index"],
         l_standings=te(lang, "standings"),
         l_h2h=te(lang, "h2h"),
         l_source=te(lang, "source", file=f"csv/{source_path.name}"),
@@ -1312,6 +1320,19 @@ def render_beta_page(
         standings_board=render_beta_standings(standings, player_data, lang, moves, prev_label),
         rules_section=render_rules_section(standings, lang, section_class="reveal"),
         h2h_table=render_beta_h2h(players, grid, lang),
+    )
+
+
+def render_redirect(target):
+    """Tiny page that forwards an old URL to `target`, keeping the #hash (player cards, compare)."""
+    t_ = html.escape(target)
+    return (
+        "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n"
+        f"<title>{html.escape(SITE_TITLE)}</title>\n<meta name=\"robots\" content=\"noindex\">\n"
+        f"<link rel=\"canonical\" href=\"{SITE_URL}\">\n"
+        f"<script>location.replace({json.dumps(target)} + location.hash);</script>\n"
+        f"<meta http-equiv=\"refresh\" content=\"0; url={t_}\">\n</head>\n"
+        f"<body><p><a href=\"{t_}\">{html.escape(SITE_TITLE)}</a></p></body>\n</html>\n"
     )
 
 
@@ -1360,16 +1381,21 @@ def main():
         )
 
         (DOCS_DIR / pages["index"]).write_text(page_html, encoding="utf-8")
-        (DOCS_DIR / pages["beta"]).write_text(
-            render_beta_page(
-                lang, standings, players, grid, player_data, latest, snapshot_date, moves,
-                prev_label, progress_html,
-                render_latest_results(changes, moves, prev_label, lang, section_class="reveal")
-                if SHOW_LATEST_RESULTS else "",
-            ),
-            encoding="utf-8",
-        )
-        written += [pages["index"], pages["beta"]]
+        written.append(pages["index"])
+        if lang == BETA_LANG:
+            (DOCS_DIR / BETA_PAGE).write_text(
+                render_beta_page(
+                    lang, standings, players, grid, player_data, latest, snapshot_date, moves,
+                    prev_label, progress_html,
+                    render_latest_results(changes, moves, prev_label, lang, section_class="reveal")
+                    if SHOW_LATEST_RESULTS else "",
+                ),
+                encoding="utf-8",
+            )
+            written.append(BETA_PAGE)
+    for name in LEGACY_REDIRECTS:
+        (DOCS_DIR / name).write_text(render_redirect("./"), encoding="utf-8")
+        written.append(name)
     (DOCS_DIR / "beta.css").write_text(
         (TEMPLATE_DIR / "beta.css.tmpl").read_text(encoding="utf-8"), encoding="utf-8"
     )
