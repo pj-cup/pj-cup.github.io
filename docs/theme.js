@@ -49,6 +49,20 @@
     document.addEventListener("click", keepHash);
     document.addEventListener("auxclick", keepHash);
 
+    // Header menu (<details>): close on outside click or Escape.
+    var menu = document.querySelector(".site-menu");
+    if (menu) {
+      document.addEventListener("click", function (e) {
+        if (menu.open && !menu.contains(e.target)) menu.open = false;
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && menu.open) {
+          menu.open = false;
+          menu.querySelector("summary").focus();
+        }
+      });
+    }
+
     // Fade the right edge of a table while more columns are scrolled out of view.
     var scrollers = document.querySelectorAll(".table-scroll");
     function updateFade(el) {

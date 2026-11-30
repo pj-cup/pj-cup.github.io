@@ -176,6 +176,56 @@ header .subtitle {
   background: var(--accent-soft);
 }
 
+/* Header menu (Beta / Session card / Emoji maker): a <details> dropdown, works without JS. */
+.site-menu {
+  position: relative;
+}
+
+.site-menu > summary {
+  list-style: none;
+}
+
+.site-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.site-menu[open] > summary {
+  background: var(--accent-soft);
+}
+
+.site-menu-list {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.4rem);
+  z-index: 20;
+  min-width: 11rem;
+  padding: 0.35rem;
+  display: grid;
+  gap: 0.15rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+}
+
+.site-menu-list a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 8px;
+  color: var(--fg);
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.site-menu-list a:hover,
+.site-menu-list a:focus-visible {
+  background: var(--accent-soft);
+}
+
 section {
   margin-top: 2rem;
 }
