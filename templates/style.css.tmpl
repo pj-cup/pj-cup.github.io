@@ -584,6 +584,35 @@ footer {
   border-bottom-color: var(--accent);
 }
 
+/* crew emoji next to a name (docs/emojis, from render_emojis.py) */
+.pe {
+  flex: none;
+  display: block;
+}
+
+.player-link.with-emoji {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  border-bottom: 0;
+  white-space: nowrap;
+}
+
+.player-link.with-emoji span { border-bottom: 1px dotted var(--muted); }
+.player-link.with-emoji:is(:hover, :focus-visible) span { border-bottom-color: var(--accent); }
+.player-link.with-emoji:is(:hover, :focus-visible) .pe { transform: scale(1.12); }
+.player-link.with-emoji .pe { transition: transform 0.15s ease; }
+
+/* H2H column headers: emoji stacked above the name */
+.h2h thead .player-link.with-emoji {
+  flex-direction: column;
+  gap: 0.15em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .player-link.with-emoji .pe { transition: none; }
+}
+
 /* player card (always the dark "broadcast" style, in both themes) */
 dialog.player-card {
   width: min(440px, calc(100vw - 2rem));
@@ -1195,6 +1224,12 @@ html:not(.pc-js) dialog.player-card:target {
   .standings .col-rank { padding-left: 0.6rem; }
   /* Still on every player card; keeps Pts on screen on phones. */
   .standings :is(.col-gf, .col-ga, .col-ppm) { display: none; }
+  /* Card header: TH/EN switch + close on their own row, so rank + emoji + name
+     get the full width instead of wrapping the name next to the emoji. */
+  .pc-head { flex-wrap: wrap; row-gap: 0.5rem; }
+  .pc-head .lang-toggle { order: -2; }
+  .pc-head .pc-close { order: -1; margin-left: auto; }
+  .pc-head::after { content: ""; order: -1; flex-basis: 100%; }
 }
 
 @media (max-width: 400px) {

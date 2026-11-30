@@ -450,7 +450,7 @@ def render_standings_table(standings, player_data, lang, moves=None, prev_label=
         for key, numeric in STANDINGS_COLUMNS:
             value = html.escape(values[key])
             if key == "name":
-                value = render_player_link(row_data["name"])
+                value = render_player_link(row_data["name"], emoji=True)
             if key == "rank" and moves and row_data["name"] in moves:
                 value += " " + render_rank_move(moves[row_data["name"]], prev_label, lang)
             cells.append(f'<td class="{col_class(key, numeric)}">{value}</td>')
@@ -528,7 +528,7 @@ def render_latest_results(changes, moves, prev_label, lang, linked=frozenset(), 
 
 def render_h2h_table(players, grid, lang, linked=frozenset()):
     def name_cell(p):
-        return render_player_link(p) if p in linked else html.escape(p)
+        return render_player_link(p, emoji=True) if p in linked else html.escape(p)
 
     header_cells = "".join(f"<th>{name_cell(p)}</th>" for p in players)
 
@@ -688,7 +688,34 @@ def compare_key(name):
     return player_slug(name).removeprefix("player-")
 
 
-def render_player_link(name):
+EMOJI_DIR = DOCS_DIR / "emojis"  # written by render_emojis.py, not by this build
+
+
+def render_player_emoji(name, size, src_px):
+    """<img> of the player's crew emoji (docs/emojis/<key>-<px>.png), or "" if none.
+
+    `size` is the CSS display size; `src_px` the 1x PNG, with the next size up as 2x.
+    alt is empty because the name is always shown next to it.
+    """
+    key = compare_key(name)
+    if not (EMOJI_DIR / f"{key}-{src_px}.png").is_file():
+        return ""
+    srcset = ""
+    if (EMOJI_DIR / f"{key}-{src_px * 2}.png").is_file():
+        srcset = f' srcset="emojis/{key}-{src_px * 2}.png 2x"'
+    return (
+        f'<img class="pe" src="emojis/{key}-{src_px}.png"{srcset} '
+        f'width="{size}" height="{size}" alt="" decoding="async">'
+    )
+
+
+def render_player_link(name, emoji=False):
+    img = render_player_emoji(name, 22, 64) if emoji else ""
+    if img:
+        return (
+            f'<a class="player-link with-emoji" href="#{player_slug(name)}">'
+            f'{img}<span>{html.escape(name)}</span></a>'
+        )
     return (
         f'<a class="player-link" href="#{player_slug(name)}">{html.escape(name)}</a>'
     )
@@ -1056,6 +1083,7 @@ def render_player_card(
         f'<dialog class="player-card" id="{slug}" aria-labelledby="{slug}-name" data-share="{share_attr}">'
         f'<div class="pc-inner">'
         f'<div class="pc-head"><span class="pc-rank">{html.escape(row["rank"])}</span>'
+        f'{render_player_emoji(name, 56, 64)}'
         f'<div class="pc-id"><h3 id="{slug}-name">{html.escape(name)}</h3>'
         f'<p class="pc-record">{html.escape(record)}{move_html}</p></div>'
         f'<a class="pc-close" href="#" aria-label="{te(lang, "close")}">&times;</a></div>'
