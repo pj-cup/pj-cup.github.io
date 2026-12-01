@@ -61,6 +61,8 @@ input[type=date],select{background:var(--soft);border:1px solid var(--line);bord
 .seats li>span:first-child{width:22px;color:var(--mute);font-weight:700;font-size:13px}
 .seats img{width:36px;height:36px}
 .seats .nm{font-weight:600;flex:1}
+.seats input.nm{min-width:0;background:transparent;border:0;border-bottom:1px dashed var(--line);border-radius:0;padding:6px 2px;font-size:16px;color:var(--ink)}
+.seats input.nm:focus{border-bottom-color:var(--accent)}
 .seats .empty{flex:1;color:var(--mute);font-style:italic}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:99px;overflow:hidden;background:var(--card)}
 .seg button{border:0;background:none;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer;min-height:34px}
@@ -122,7 +124,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
             </div>
           </div>
         </div>
-        <p class="hint">Tap a face to give them a seat; tap again to remove. Guests can be added more than once (remove them in the seat list). Seats nobody takes show as open.</p>
+        <p class="hint">Tap a face to give them a seat; tap again to remove. Guests can be added more than once (rename or remove them in the seat list). Seats nobody takes show as open.</p>
         <div class="crew" id="crew"></div>
         <ol class="seats" id="seats"></ol>
       </section>
@@ -172,6 +174,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   function hh(h) { return pad(h) + ":00"; }
   function isoDate(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
   function emojiSrc(key, px) { return "../emojis/" + key + "-" + px + ".png"; }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (ch) { return "&#" + ch.charCodeAt(0) + ";"; });
+  }
+  var NAME_MAX = 20;
+  // Guest names come from typing or the URL: drop control chars, trim, cap the length.
+  function cleanName(s) { return String(s || "").replace(/[\u0000-\u001f\u007f]/g, "").trim().slice(0, NAME_MAX); }
 
   // ---- state ----
   function defaults() {
@@ -193,7 +201,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
       if (!p || !BY_KEY[p.k] || seen[p.k]) return false;
       if (!BY_KEY[p.k].guest) seen[p.k] = 1;
       return true;
-    }).slice(0, st.n).map(function (p) { return { k: p.k, o: !!p.o }; });
+    }).slice(0, st.n).map(function (p) {
+      var q = { k: p.k, o: !!p.o }, nm = BY_KEY[p.k].guest ? cleanName(p.nm) : "";
+      if (nm) q.nm = nm;
+      return q;
+    });
     return st;
   }
   function fromQuery() {
@@ -203,13 +215,22 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     return {
       c: q.get("c"), d: q.get("d"), s: h[0], e: h[1], n: q.get("n"),
       m: (q.get("m") || "").split(",").filter(Boolean).map(function (t) {
-        var p = t.split("~"); return { k: p[0], o: p[1] === "o" };
+        var p = t.split("~"), nm = "";
+        try { nm = decodeURIComponent(p[2] || ""); } catch (e) {}
+        return { k: p[0], o: p[1] === "o", nm: nm };
       })
     };
   }
+  // Member token: key[~o][~name] — e.g. diew, zid~o, guest-boy~~Tom, guest-girl~o~Ann.
+  // The name is URL-encoded twice ("~" included): URLSearchParams.get() undoes one level, so "," and "~"
+  // in a name still can't split the list or the token, and fromQuery() decodes the rest.
+  function encName(s) { return encodeURIComponent(encodeURIComponent(s).replace(/~/g, "%7E")); }
   function toQuery(st) {
     return "?c=" + st.c + "&d=" + st.d + "&h=" + st.s + "-" + st.e + "&n=" + st.n +
-      (st.m.length ? "&m=" + st.m.map(function (p) { return p.k + (p.o ? "~o" : ""); }).join(",") : "");
+      (st.m.length ? "&m=" + st.m.map(function (p) {
+        var nm = p.nm ? "~" + encName(p.nm) : "";
+        return p.k + (p.o ? "~o" : nm ? "~" : "") + nm;
+      }).join(",") : "");
   }
   var saved = null;
   try { saved = JSON.parse(localStorage.getItem(STORE) || "null"); } catch (e) {}
@@ -217,10 +238,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
   function court() { return COURTS.filter(function (c) { return c.key === S.c; })[0]; }
   function guestCount(k) { return S.m.filter(function (p) { return p.k === k; }).length; }
-  // "Guest", or "Guest 1", "Guest 2"… when more than one guest is seated.
+  // A guest's typed name, else "Guest", or "Guest 1", "Guest 2"… when more than one guest is seated.
   function seatName(i) {
     var c = BY_KEY[S.m[i].k];
     if (!c.guest) return c.name;
+    return cleanName(S.m[i].nm) || guestLabel(i);
+  }
+  function guestLabel(i) {
+    var c = BY_KEY[S.m[i].k];
     var all = S.m.filter(function (p) { return BY_KEY[p.k].guest; });
     if (all.length < 2) return c.name;
     return c.name + " " + (S.m.slice(0, i + 1).filter(function (p) { return BY_KEY[p.k].guest; }).length);
@@ -269,6 +294,16 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
       else S.m[i].o = b.dataset.act === "open";
       changed();
     });
+    // Typing a guest name must not rebuild the seat list (that would drop focus), so skip syncForm().
+    $("seats").addEventListener("input", function (e) {
+      var f = e.target.closest("input.nm"); if (!f) return;
+      var i = +f.dataset.i, nm = cleanName(f.value);
+      if (nm) S.m[i].nm = nm; else delete S.m[i].nm;
+      var li = f.closest("li"), label = seatName(i);
+      li.querySelector(".seg").setAttribute("aria-label", label + " seat");
+      li.querySelector(".x").setAttribute("aria-label", "Remove " + label);
+      saved_();
+    });
     $("less").addEventListener("click", function () {
       if (S.n > MIN_SEATS) { S.n--; if (S.m.length > S.n) S.m.length = S.n; changed(); }
     });
@@ -304,8 +339,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     for (var i = 0; i < S.n; i++) {
       var p = S.m[i];
       if (p) {
-        var c = BY_KEY[p.k], nm = seatName(i);
-        rows += '<li><span>' + (i + 1) + '</span><img src="' + emojiSrc(c.key, 64) + '" alt=""><span class="nm">' + nm + '</span>' +
+        var c = BY_KEY[p.k], nm = esc(seatName(i));
+        var label = c.guest
+          ? '<input class="nm" type="text" data-i="' + i + '" maxlength="' + NAME_MAX + '" autocomplete="off" placeholder="' +
+            esc(guestLabel(i)) + '" value="' + esc(p.nm || "") + '" aria-label="Guest name, seat ' + (i + 1) + '">'
+          : '<span class="nm">' + nm + '</span>';
+        rows += '<li><span>' + (i + 1) + '</span><img src="' + emojiSrc(c.key, 64) + '" alt="">' + label +
           '<span class="seg" role="group" aria-label="' + nm + ' seat">' +
           '<button type="button" data-i="' + i + '" data-act="fixed" aria-pressed="' + !p.o + '">Fixed</button>' +
           '<button type="button" data-i="' + i + '" data-act="open" aria-pressed="' + p.o + '">Open</button></span>' +
@@ -510,6 +549,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   var rt;
   function changed() {
     syncForm();
+    saved_();
+  }
+  // Persist state, update the URL and re-render the card (without touching the form).
+  function saved_() {
     try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {}
     history.replaceState(null, "", toQuery(S));
     clearTimeout(rt); rt = setTimeout(render, 60);
