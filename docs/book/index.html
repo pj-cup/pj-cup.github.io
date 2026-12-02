@@ -148,14 +148,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   "use strict";
   var W = 1080, H = 1350;
   var FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
-  // map: Google Maps link per court, used in the Google Calendar event (calUrl).
+  // place: Google Calendar event location; map: Google Maps link, put in the event details (calUrl).
   var COURTS = [
     { key: "pj", name: "PJ Stadium", sub: "Outdoor hard court", banner: "img/pj_stadium_banner.jpg",
       logo: "img/pj_stadium_logo.png", accent: "#16306b", hi: "#cddc24", paper: "#f3f6fb",
-      map: "https://maps.app.goo.gl/MqQtN6MWiGnGBUK89" },
+      place: "สนามเทนนิสการรถไฟฯ รร.วิศวกรรมรถไฟ", map: "https://maps.app.goo.gl/MqQtN6MWiGnGBUK89" },
     { key: "ss", name: "Serve & Social", sub: "Indoor hard court · Bangkok", banner: "img/serve_and_social_banner.jpg",
       logo: "img/serve_and_social_logo.jpg", accent: "#b9532a", hi: "#f6d9b8", paper: "#fbf5ef",
-      map: "https://maps.app.goo.gl/gNpTvNGNqLHkrDJo8" }
+      place: "Serve & Social Bangkok Tennis Club", map: "https://maps.app.goo.gl/gNpTvNGNqLHkrDJo8" }
   ];
   // Same crew and order as LBL in ../emojis/index.html; keys match docs/emojis/<key>-<px>.png.
   var CREW = ["Bank", "Diew", "Zid", "Nine", "Fight", "Moo", "Arm", "Ohm", "Golf", "Prew", "Nat"]
@@ -384,7 +384,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
       text: "Tennis · " + c.name,
       dates: day + "T" + pad(S.s) + "0000/" + day + "T" + pad(S.e) + "0000",
       ctz: "Asia/Bangkok",
-      location: c.map,
+      location: c.place,
       details: details.join("\n\n")
     }).toString();
   }
