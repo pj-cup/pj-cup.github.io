@@ -322,7 +322,7 @@ const GUEST0=[
 ].map(c=>({...DEF,brows:'soft',...c}));
 let S={...DEF},tab='skin',active=null,crew=CREW0.map(c=>({...c}));const hist=[];
 try{S=clean(JSON.parse(localStorage.getItem(KEY)||'{}'),DEF)}catch(e){}
-try{const o=JSON.parse(localStorage.getItem(KEY+'-crew')||'null');if(Array.isArray(o)){crew=CREW0.map((d,i)=>o[i]?clean(o[i],d):{...d});if(crew[9].hair==='ombre')crew[9].hair='parted';[1,4,5,7].forEach(i=>{if(crew[i].hair==='short')crew[i].hair=CREW0[i].hair});const NINE_OLD={...DEF,skin:'#e6b98f',hair:'swept',hairC:B,eyes:'narrow',brows:'straight',nose:'button',mouth:'calm'};if(Object.keys(DEF).every(k=>crew[3][k]===NINE_OLD[k]))crew[3]={...CREW0[3]}}}catch(e){}
+try{const o=JSON.parse(localStorage.getItem(KEY+'-crew')||'null');if(Array.isArray(o)){crew=CREW0.map((d,i)=>o[i]?clean(o[i],d):{...d});if(crew[9].hair==='ombre')crew[9].hair='parted';[1,4,5,7].forEach(i=>{if(crew[i].hair==='short')crew[i].hair=CREW0[i].hair});const NINE_OLD={...DEF,skin:'#e6b98f',hair:'swept',hairC:B,eyes:'narrow',brows:'straight',nose:'button',mouth:'calm'};if(Object.keys(DEF).every(k=>crew[3][k]===NINE_OLD[k]))crew[3]={...CREW0[3]};const DIEW_OLD={...DEF,brows:'soft',skin:'#c98d5e',hair:'crop',hairC:B,eyes:'dot',nose:'wide',mouth:'grin'};if(Object.keys(DEF).every(k=>crew[1][k]===DIEW_OLD[k]))crew[1]={...CREW0[1]}}}catch(e){}
 const KEYS=Object.keys(DEF);
 const enc=s=>KEYS.map(k=>s[k].replace('#','')).join('.');
 const dec=(str,fb)=>{const p=String(str).split('.'),o={};KEYS.forEach((k,i)=>{if(p[i])o[k]=VAL[k]?p[i]:'#'+p[i]});return clean(o,fb)};
