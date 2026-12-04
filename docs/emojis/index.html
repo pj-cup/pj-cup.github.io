@@ -144,9 +144,9 @@ const base=(c,o=1)=>`<path d="M30 102 Q28 32 100 32 Q172 32 170 102 Q156 62 100 
 const ring=(cx,cy,R,r,c,from,to,step)=>{let o='';for(let a=from;a<=to;a+=step){const t=a*Math.PI/180;o+=`<circle cx="${(cx+R*Math.cos(t)).toFixed(1)}" cy="${(cy+R*Math.sin(t)).toFixed(1)}" r="${r}" fill="${c}"/>`}return o};
 const mus=c=>`<path d="M78 136 Q90 124 100 131 Q110 124 122 136 Q110 139 100 135 Q90 139 78 136Z" fill="${c}"/>`;
 
-const SKIN=[['#ffdbac','Light'],['#f1c27d','Medium-light'],['#e0ac69','Medium'],['#c68642','Medium-dark'],['#8d5524','Dark'],['#5c3a21','Deep'],['#ffcc33','Classic yellow']];
-const HC=[['#1d1a19','Black'],['#4a2e1e','Dark brown'],['#8a5631','Brown'],['#e2b75c','Blonde'],['#b5452b','Red'],['#bdb8b0','Gray'],['#f2f0ea','White'],['#e86aa6','Pink'],['#3f6fd8','Blue']];
-const EC=[['#5a3a22','Brown'],['#2f6fb0','Blue'],['#3c8a4f','Green'],['#8a6d3b','Hazel'],['#6b6f78','Gray'],['#1d1a19','Black']];
+const SKIN=[['#ffdbac','Light'],['#f1c27d','Medium-light'],['#e0ac69','Medium'],['#c68642','Medium-dark'],['#8d5524','Dark'],['#5c3a21','Deep'],['#ffcc33','Classic yellow'],['#fde7d6','Fair'],['#c9a274','Olive'],['#3d2314','Ebony'],['#9fd36a','Alien green'],['#8fb8ff','Sky blue']];
+const HC=[['#1d1a19','Black'],['#4a2e1e','Dark brown'],['#8a5631','Brown'],['#e2b75c','Blonde'],['#b5452b','Red'],['#bdb8b0','Gray'],['#f2f0ea','White'],['#e86aa6','Pink'],['#3f6fd8','Blue'],['#7c2f1a','Auburn'],['#ff8a3d','Orange'],['#7a3fbf','Purple'],['#2fb38a','Teal'],['#cddc24','Neon']];
+const EC=[['#5a3a22','Brown'],['#2f6fb0','Blue'],['#3c8a4f','Green'],['#8a6d3b','Hazel'],['#6b6f78','Gray'],['#1d1a19','Black'],['#8a4fbf','Violet'],['#b8862b','Amber'],['#c0293b','Red']];
 
 const HAIR={
   bald:['Bald',()=>['','']],
@@ -175,6 +175,12 @@ const HAIR={
   pigtails:['Pigtails',c=>[`<circle cx="26" cy="74" r="22" fill="${c}"/><circle cx="174" cy="74" r="22" fill="${c}"/>`,base(c)+`<circle cx="42" cy="68" r="5" fill="#e86aa6"/><circle cx="158" cy="68" r="5" fill="#e86aa6"/>`]],
   slick:['Slicked back',c=>['',`<path d="M32 94 Q30 26 100 24 Q170 26 168 94 Q162 54 100 48 Q38 54 32 94Z" fill="${c}"/><path d="M64 44 Q100 30 140 40 M70 52 Q100 40 134 48" fill="none" stroke="#fff" stroke-width="3" opacity=".2" stroke-linecap="round"/>`]],
   flattop:['Flat top',c=>['',`<path d="M32 100 L34 34 Q34 20 50 20 H150 Q166 20 166 34 L168 100 Q156 64 100 62 Q44 64 32 100Z" fill="${c}"/>`]],
+  quiff:['Quiff',c=>['',`<path d="M30 100 Q28 40 66 34 Q76 4 118 6 Q152 10 150 36 Q172 48 170 100 Q160 66 130 58 Q100 54 70 58 Q40 66 30 100Z" fill="${c}"/><path d="M84 18 Q110 8 136 22" fill="none" stroke="#fff" stroke-width="3" opacity=".2" stroke-linecap="round"/>`]],
+  cornrows:['Cornrows',c=>['',base(c)+[64,82,100,118,136].map(x=>`<path d="M${x} 36 Q${x+(x-100)*.25} 48 ${x+(x-100)*.5} 62" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="3" stroke-linecap="round"/>`).join('')]],
+  topknot:['Top knot',c=>[`<circle cx="100" cy="22" r="17" fill="${c}"/>`,`<path d="M34 92 Q30 30 100 28 Q170 30 166 92 Q156 56 100 54 Q44 56 34 92Z" fill="${c}"/><rect x="88" y="32" width="24" height="6" rx="3" fill="#e2483d"/>`]],
+  bob:['Bob',c=>[`<path d="M22 108 Q16 24 100 22 Q184 24 178 108 L180 152 Q162 164 146 152 L54 152 Q38 164 20 152Z" fill="${c}"/>`,`<path d="M28 104 Q20 28 100 26 Q180 28 172 104 Q168 86 162 78 Q140 72 100 72 Q60 72 38 78 Q32 86 28 104Z" fill="${c}"/>`]],
+  wavy:['Long wavy',c=>[`<path d="M28 110 Q20 26 100 26 Q180 26 172 110 Q184 130 172 150 Q184 168 168 184 Q150 192 144 170 L56 170 Q50 192 32 184 Q16 168 28 150 Q16 130 28 110Z" fill="${c}"/>`,`<path d="M30 106 Q26 30 100 30 Q172 30 170 104 Q156 54 98 58 Q66 78 30 106Z" fill="${c}"/>`]],
+  braids:['Braids',c=>[[26,174].map(x=>[0,1,2,3,4].map(i=>`<ellipse cx="${x}" cy="${112+i*15}" rx="11" ry="9" fill="${c}"/>`).join('')+`<circle cx="${x}" cy="186" r="5" fill="#e86aa6"/>`).join(''),`<path d="M30 110 Q24 28 100 26 Q176 28 170 110 Q164 60 106 44 L100 38 L94 44 Q36 60 30 110Z" fill="${c}"/>`]],
 };
 const dot=x=>`<ellipse cx="${x}" cy="98" rx="7" ry="9" fill="${ink}"/><circle cx="${x+2.5}" cy="94.5" r="2.2" fill="#fff"/>`;
 const arc=x=>st(`M${x-11} 101 Q${x} 88 ${x+11} 101`,ink,5);
@@ -192,6 +198,11 @@ const EYES={
   teary:['Teary',()=>dot(72)+dot(128)+M(`<path d="M66 108 Q59 120 66 125 Q73 120 66 108Z" fill="#5bc0f0" stroke="#2a8bc0" stroke-width="1.5"/>`)],
   side:['Side-eye',()=>[72,128].map(x=>`<ellipse cx="${x}" cy="98" rx="12" ry="9" fill="#fff" stroke="${ink}" stroke-width="2.5"/><circle cx="${x+6}" cy="99" r="5" fill="${ink}"/>`).join('')],
   dizzy:['Dizzy',()=>[72,128].map(x=>st(`M${x-8} 90 L${x+8} 106 M${x+8} 90 L${x-8} 106`,ink,5)).join('')],
+  lashes:['Lashes',()=>[72,128].map(x=>dot(x)+st(`M${x-8} 89 L${x-12} 83 M${x} 87 L${x} 80 M${x+8} 89 L${x+12} 83`,ink,2.5)).join('')],
+  sparkle:['Sparkle',()=>[72,128].map(x=>`<ellipse cx="${x}" cy="98" rx="9" ry="12" fill="${ink}"/><circle cx="${x+3}" cy="93" r="3.5" fill="#fff"/><circle cx="${x-3}" cy="104" r="1.8" fill="#fff"/>`).join('')],
+  wide:['Wide',()=>[72,128].map(x=>`<circle cx="${x}" cy="98" r="12" fill="#fff" stroke="${ink}" stroke-width="2.5"/><circle cx="${x}" cy="98" r="3.5" fill="${ink}"/>`).join('')],
+  glare:['Glare',()=>M(`<path d="M61 93 L83 99 Q72 108 61 93Z" fill="${ink}"/>`)],
+  laugh:['Laughing',()=>M(st('M64 90 L80 98 L64 106',ink,5))],
 };
 const BROWS={
   none:['None',()=>''],
@@ -203,6 +214,10 @@ const BROWS={
   thick:['Thick',c=>M(st('M59 75 Q72 66 85 73',c,9))],
   arched:['Arched',c=>M(st('M58 77 Q68 62 86 72',c,5))],
   uni:['Unibrow',c=>st('M58 76 Q72 67 100 74 Q128 67 142 76',c,7)],
+  thin:['Thin',c=>M(st('M60 75 Q72 69 84 73',c,2.5))],
+  bushy:['Bushy',c=>M(`<path d="M57 78 Q60 63 74 63 Q86 63 88 74 Q76 69 57 78Z" fill="${c}"/>`)],
+  skeptic:['Skeptical',c=>st('M60 76 Q72 71 84 75',c,5)+st('M116 68 Q128 58 140 66',c,5)],
+  dots:['Dots',c=>M(`<ellipse cx="72" cy="74" rx="7" ry="4" fill="${c}"/>`)],
 };
 const NOSE={
   none:['None',()=>''],
@@ -213,6 +228,9 @@ const NOSE={
   clown:['Clown',()=>`<circle cx="100" cy="119" r="9" fill="#ff3b3b"/><circle cx="97" cy="116" r="2.5" fill="#fff" opacity=".7"/>`],
   small:['Small',s=>`<circle cx="100" cy="120" r="3.5" fill="${s}"/>`],
   big:['Big',s=>`<ellipse cx="100" cy="118" rx="12" ry="9" fill="${s}"/><ellipse cx="96" cy="115" rx="3.5" ry="2.2" fill="#fff" opacity=".3"/>`],
+  snub:['Snub',s=>M(`<ellipse cx="95" cy="121" rx="2.4" ry="3" fill="${s}"/>`)],
+  hook:['Hooked',s=>st('M98 100 Q114 118 104 126 Q98 128 94 124',s,4)],
+  piggy:['Piggy',s=>`<ellipse cx="100" cy="120" rx="11" ry="8" fill="#f4a3b4" stroke="${s}" stroke-width="2"/><ellipse cx="96" cy="120" rx="2" ry="3" fill="${s}"/><ellipse cx="104" cy="120" rx="2" ry="3" fill="${s}"/>`],
 };
 const grin=`<path d="M78 136 Q100 170 122 136Z" fill="${D}" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>`;
 const MOUTH={
@@ -230,6 +248,11 @@ const MOUTH={
   braces:['Braces',()=>grin+`<path d="M81 138 H119 Q118 143 115 145 H85 Q82 143 81 138Z" fill="#fff"/><path d="M84 141 H116" stroke="#8d939e" stroke-width="2"/>`+[88,96,104,112].map(x=>`<rect x="${x-2}" y="139" width="4" height="4" fill="#8d939e"/>`).join('')],
   kiss:['Kiss',()=>`<path d="M96 138 Q106 138 102 144 Q108 148 100 153" fill="none" stroke="${ink}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>`],
   wobbly:['Wobbly',()=>st('M82 146 Q88 140 94 146 Q100 152 106 146 Q112 140 118 146',ink,4)],
+  cat:['Cat',()=>st('M82 140 Q91 150 100 141 Q109 150 118 140',ink,5)],
+  gap:['Gap tooth',()=>grin+`<path d="M81 138 H119 Q118 143 115 145 H85 Q82 143 81 138Z" fill="#fff"/><rect x="98" y="137" width="4" height="9" fill="${D}"/>`],
+  fangs:['Fangs',()=>grin+`<path d="M86 138 L91 149 L96 138Z M104 138 L109 149 L114 138Z" fill="#fff"/>`],
+  shout:['Shout',()=>`<ellipse cx="100" cy="148" rx="16" ry="13" fill="${D}" stroke="${ink}" stroke-width="3"/><path d="M90 156 Q100 148 110 156 Q100 161 90 156Z" fill="#ff6f86"/>`],
+  zip:['Zipped',()=>st('M82 145 H118',ink,4)+st([88,94,100,106,112].map(x=>`M${x} 140 V150`).join(' '),ink,2)],
 };
 const EARS={
   none:['None',()=>''],
@@ -237,6 +260,9 @@ const EARS={
   big:['Big',(k,s)=>M(`<circle cx="30" cy="108" r="21" fill="${k}"/>`+st('M24 100 Q36 108 27 120',s,3.5))],
   pointy:['Elf',(k,s)=>M(`<path d="M40 96 Q16 76 6 70 Q12 108 38 128Z" fill="${k}"/>`+st('M30 98 Q20 92 16 88 Q20 106 32 116',s,3))],
   stud:['Earrings',(k,s)=>M(`<circle cx="33" cy="110" r="14" fill="${k}"/>`+st('M29 104 Q37 110 31 118',s,3)+`<circle cx="30" cy="125" r="4.2" fill="#f0c43c" stroke="#b88a14" stroke-width="1.2"/>`)],
+  small:['Small',(k,s)=>M(`<circle cx="35" cy="110" r="10" fill="${k}"/>`+st('M32 106 Q37 110 33 115',s,2.5))],
+  hoop:['Hoops',(k,s)=>M(`<circle cx="33" cy="110" r="14" fill="${k}"/>`+st('M29 104 Q37 110 31 118',s,3)+`<circle cx="31" cy="132" r="8" fill="none" stroke="#f0c43c" stroke-width="2.8"/>`)],
+  cat:['Cat',k=>M(`<path d="M36 76 L40 6 L92 40Z" fill="${k}"/><path d="M46 56 L48 24 L76 42Z" fill="#ff9fb2"/>`)],
 };
 const BEARD={
   none:['None',()=>''],
@@ -246,6 +272,10 @@ const BEARD={
   goatee:['Goatee',c=>`<path d="M86 154 Q100 150 114 154 Q112 174 100 176 Q88 174 86 154Z" fill="${c}"/>`],
   chin:['Chin strap',c=>st('M36 120 Q46 172 100 174 Q154 172 164 120',c,7)],
   handlebar:['Handlebar',c=>`<path d="M100 132 Q86 126 76 134 Q66 142 60 130 Q60 148 78 143 Q90 139 100 136 Q110 139 122 143 Q140 148 140 130 Q134 142 124 134 Q114 126 100 132Z" fill="${c}"/>`],
+  vandyke:['Van Dyke',c=>mus(c)+`<path d="M86 154 Q100 150 114 154 Q112 174 100 176 Q88 174 86 154Z" fill="${c}"/>`],
+  soul:['Soul patch',c=>`<path d="M94 155 Q100 152 106 155 L102 165 H98Z" fill="${c}"/>`],
+  sideburns:['Sideburns',c=>M(`<path d="M31 94 L43 94 L45 134 Q37 132 33 124Z" fill="${c}"/>`)],
+  wizard:['Wizard',c=>`<path d="M40 128 Q42 194 100 198 Q158 194 160 128 Q150 162 100 160 Q50 162 40 128Z" fill="${c}"/>`+mus(c)],
 };
 const GL={
   none:['None',()=>''],
@@ -256,6 +286,10 @@ const GL={
   sport:['Sport',()=>`<path d="M42 88 Q100 78 158 88 Q158 108 132 110 Q112 110 100 101 Q88 110 68 110 Q42 108 42 88Z" fill="#1f6fd8" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/><path d="M42 89 L32 91 M158 89 L168 91" stroke="${ink}" stroke-width="3"/><path d="M58 92 Q70 88 82 90" fill="none" stroke="#fff" stroke-width="3" opacity=".5" stroke-linecap="round"/>`],
   heart:['Heart',()=>`<g stroke="${ink}" stroke-width="3" stroke-linejoin="round">${[72,128].map(x=>`<path d="M${x} 116 C${x-30} 100 ${x-18} 74 ${x} 88 C${x+18} 74 ${x+30} 100 ${x} 116Z" fill="#e8344e" fill-opacity=".85"/>`).join('')}<path d="M92 94 Q100 89 108 94 M47 92 L32 90 M153 92 L168 90" fill="none"/></g>`],
   monocle:['Monocle',()=>`<circle cx="128" cy="98" r="17" fill="#fff" fill-opacity=".15" stroke="#c9a227" stroke-width="3.5"/><path d="M143 106 Q154 140 140 172" fill="none" stroke="#c9a227" stroke-width="2"/>`],
+  aviator:['Aviator',()=>`<g stroke="#c9a227" stroke-width="3" stroke-linejoin="round"><path d="M52 88 H92 Q94 114 74 116 Q52 114 52 88Z M108 88 H148 Q148 114 126 116 Q106 114 108 88Z" fill="#6b4a2b" fill-opacity=".55"/><path d="M92 90 Q100 86 108 90 M52 89 L32 90 M148 89 L168 90" fill="none"/></g>`],
+  cateye:['Cat-eye',()=>M(`<path d="M50 82 Q54 112 74 112 Q90 112 92 94 Q76 86 50 82Z" fill="none" stroke="${ink}" stroke-width="4.5" stroke-linejoin="round"/>`+st('M50 86 L32 90',ink,3))+st('M92 95 Q100 90 108 95',ink,3)],
+  goggles:['Goggles',()=>`<path d="M30 96 H170" stroke="#2fb38a" stroke-width="8"/>`+[72,128].map(x=>`<circle cx="${x}" cy="98" r="18" fill="#bfe8ff" fill-opacity=".55" stroke="#2b2b33" stroke-width="5"/>`).join('')],
+  star:['Star',()=>`<g stroke="${ink}" stroke-width="2.5" stroke-linejoin="round">${[72,128].map(x=>`<polygon points="${starP(x,98,24,11)}" fill="#ff5fa8" fill-opacity=".8"/>`).join('')}<path d="M93 96 Q100 91 107 96 M50 94 L32 90 M150 94 L168 90" fill="none"/></g>`],
 };
 const CH={
   none:['None',()=>''],
@@ -264,6 +298,11 @@ const CH={
   sweat:['Sweat',()=>`<path d="M154 100 Q146 114 154 120 Q162 114 154 100Z" fill="#5bc0f0" stroke="#2a8bc0" stroke-width="1.5"/>`],
   mole:['Mole',()=>`<circle cx="122" cy="133" r="2.6" fill="#4a2e1e"/>`],
   plaster:['Plaster',()=>`<g transform="rotate(-20 134 126)"><rect x="120" y="120" width="28" height="12" rx="5" fill="#f3c9a0" stroke="#c99a6a" stroke-width="1.5"/><rect x="129" y="121" width="10" height="10" fill="#e8b98a"/></g>`],
+  rosy:['Rosy',()=>M(`<circle cx="56" cy="128" r="11" fill="#ff4d6d" opacity=".3"/>`)],
+  whiskers:['Whiskers',()=>M(st('M38 120 L62 125 M38 132 L62 130',ink,2.5))],
+  scar:['Scar',s=>st('M124 114 L142 140',s,3)+st('M128 126 L136 122 M133 133 L141 129',s,2.2)],
+  paint:['Face paint',()=>M(`<rect x="54" y="113" width="22" height="5" rx="2.5" fill="#e2483d"/><rect x="56" y="121" width="18" height="5" rx="2.5" fill="#2f6fb0"/>`)],
+  sparkles:['Sparkles',()=>[[150,72,9,3.5],[160,90,5,2],[44,140,6,2.4]].map(([x,y,R,r])=>`<polygon points="${starP(x,y,R,r)}" fill="#ffc928"/>`).join('')],
 };
 const cap=(c,b)=>`<path d="M30 86 Q28 22 100 22 Q172 22 170 86 Q100 72 30 86Z" fill="${c}"/><path d="M60 40 Q100 30 140 40" fill="none" stroke="${b}" stroke-width="2" opacity=".5"/><circle cx="100" cy="24" r="4" fill="${b}"/><path d="M34 82 Q100 64 166 82 Q170 94 156 94 Q100 80 44 94 Q30 94 34 82Z" fill="${b}"/>`;
 const HAT={
@@ -274,6 +313,11 @@ const HAT={
   headband:['Headband',()=>`<path d="M38 72 Q100 40 162 72 L164 86 Q100 54 36 86Z" fill="#f7f7f4"/><path d="M37 79 Q100 47 163 79" fill="none" stroke="#e2483d" stroke-width="4"/>`],
   visor:['Visor',()=>`<g transform="translate(0 -8)"><path d="M36 76 Q100 44 164 76 L165 88 Q100 58 35 88Z" fill="#f7f7f4"/><path d="M38 84 Q100 58 162 84 Q172 100 154 100 Q100 78 46 100 Q28 100 38 84Z" fill="#cddc24"/></g>`],
   bucket:['Bucket',()=>`<path d="M42 78 Q44 22 100 20 Q156 22 158 78Z" fill="#d9c39a"/><path d="M42 66 Q100 56 158 66 L158 76 Q100 66 42 76Z" fill="#8a6d3b"/><path d="M20 86 Q100 60 180 86 Q182 98 166 96 Q100 78 34 96 Q18 98 20 86Z" fill="#c4ab7e"/>`],
+  bandana:['Bandana',()=>`<path d="M166 80 L190 70 L186 96Z" fill="#2f6fb0"/><path d="M30 88 Q28 24 100 22 Q172 24 170 88 Q100 70 30 88Z" fill="#2f6fb0"/>`+[[70,44],[100,36],[130,44],[56,66],[86,58],[116,58],[146,66]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3" fill="#fff" opacity=".85"/>`).join('')],
+  cowboy:['Cowboy',()=>`<path d="M46 80 Q44 26 70 22 Q100 34 130 22 Q156 26 154 80Z" fill="#a8693a"/><path d="M46 68 Q100 76 154 68 L154 80 Q100 86 46 80Z" fill="#4a2e1e"/><path d="M8 72 Q40 90 100 80 Q160 90 192 72 Q192 94 100 96 Q8 94 8 72Z" fill="#8a5631"/>`],
+  crown:['Crown',()=>`<path d="M50 54 L54 14 L78 38 L100 6 L122 38 L146 14 L150 54Z" fill="#f0c43c" stroke="#b88a14" stroke-width="3" stroke-linejoin="round"/><circle cx="100" cy="42" r="5" fill="#e8344e"/><circle cx="72" cy="46" r="3.5" fill="#3f6fd8"/><circle cx="128" cy="46" r="3.5" fill="#3f6fd8"/>`],
+  party:['Party',()=>`<path d="M72 48 L100 6 L128 48Z" fill="#7a3fbf"/><path d="M86 27 L114 27 M80 37 L120 37" stroke="#ffc928" stroke-width="4"/><circle cx="100" cy="7" r="7" fill="#ffc928"/>`],
+  halo:['Halo',()=>`<ellipse cx="100" cy="16" rx="40" ry="9" fill="none" stroke="#ffd84a" stroke-width="5"/>`],
 };
 const SKINSET=Object.fromEntries(SKIN.map(([v,l])=>[v,[l]]));
 
