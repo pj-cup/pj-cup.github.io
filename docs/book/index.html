@@ -238,18 +238,22 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   var saved = null;
   try { saved = JSON.parse(localStorage.getItem(STORE) || "null"); } catch (e) {}
   var S = clean(fromQuery() || saved);
-  // Latest seats + members per court ({pj: {n, m}, ss: {n, m}}), so each court remembers its own crew.
+  // Latest date, hours, seat count and members per court ({pj: {d, s, e, n, m}, ss: {…}}),
+  // so each court remembers its own last session.
   var COURT_STORE = "pj-book-courts", PER = {};
   try { PER = JSON.parse(localStorage.getItem(COURT_STORE) || "{}") || {}; } catch (e) {}
   // Store a copy: S.m is edited in place, so sharing the array would leak edits into another court.
-  function keepCourt() { PER[S.c] = JSON.parse(JSON.stringify({ n: S.n, m: S.m })); }
+  function keepCourt() { PER[S.c] = JSON.parse(JSON.stringify({ d: S.d, s: S.s, e: S.e, n: S.n, m: S.m })); }
   function switchCourt(c) {
     if (c === S.c) return;
     keepCourt();
     S.c = c;
     var p = PER[c];
-    // A court with no saved crew yet keeps the current one.
-    if (p) { var q = clean({ n: p.n, m: p.m }); S.n = q.n; S.m = q.m; }
+    // A court with nothing saved yet keeps the current session.
+    if (p) {
+      var q = clean({ c: c, d: p.d || S.d, s: p.s || S.s, e: p.e || S.e, n: p.n, m: p.m });
+      S.d = q.d; S.s = q.s; S.e = q.e; S.n = q.n; S.m = q.m;
+    }
   }
 
   function court() { return COURTS.filter(function (c) { return c.key === S.c; })[0]; }
