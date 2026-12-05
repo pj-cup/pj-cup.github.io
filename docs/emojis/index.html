@@ -346,15 +346,15 @@ const clean=(o,fb)=>{const r={...fb};if(o&&typeof o==='object')for(const k in DE
 const B='#1d1a19';
 const LBL=['Bank','Diew','Zid','Nine','Fight','Moo','Arm','Ohm','Golf','Prew','Nat'];
 const CREW0=[
-  {skin:'#e8b68a',hair:'shaggy',hairC:B,eyes:'happy',brows:'none',nose:'button',mouth:'smile'},
+  {skin:'#e8b68a',hair:'messy',hairC:B,eyes:'side',brows:'worried',nose:'piggy',mouth:'grin',ears:'small',cheeks:'sweat'},
   {skin:'#e0ac69',hair:'shaggy',hairC:B,eyes:'dot',nose:'line',mouth:'grin'},
-  {skin:'#a8703f',hair:'buzz',hairC:B,eyes:'dot',nose:'wide',mouth:'smile',glasses:'round',hat:'cap',beard:'mustache'},
+  {skin:'#3d2314',hair:'bald',hairC:B,eyes:'sparkle',brows:'none',nose:'snub',mouth:'smile',glasses:'round',hat:'cap',beard:'mustache'},
   {skin:'#ffdbac',hair:'neat',hairC:B,eyes:'big',eyeC:B,brows:'thick',nose:'line',mouth:'grin',ears:'big'},
   {skin:'#d29a68',hair:'textured',hairC:B,eyes:'happy',nose:'button',mouth:'grin'},
   {skin:'#e6b17e',hair:'neat',hairC:B,eyes:'dot',nose:'button',mouth:'smile',glasses:'thin'},
   {skin:'#d6a070',hair:'buzz',hairC:B,eyes:'happy',nose:'wide',mouth:'smile',hat:'cap',beard:'stubble',cheeks:'blush'},
   {skin:'#e2ad7c',hair:'bangs',hairC:B,eyes:'happy',nose:'button',mouth:'grin'},
-  {skin:'#e4b08a',hair:'messy',hairC:B,eyes:'narrow',brows:'angry',nose:'wide',mouth:'pout',glasses:'thin',beard:'stubble'},
+  {skin:'#c9a274',hair:'crop',hairC:B,eyes:'side',brows:'angry',nose:'clown',mouth:'grin',ears:'stud',glasses:'thin',beard:'stubble',hat:'capb'},
   {skin:'#f0c9a4',hair:'parted',hairC:'#231c1a',eyes:'dot',brows:'worried',nose:'button',mouth:'calm'},
   {skin:'#efc49d',hair:'fringe',hairC:B,eyes:'sleepy',brows:'soft',nose:'button',mouth:'ajar'},
 ].map(c=>({...DEF,brows:'soft',...c}));
@@ -366,7 +366,7 @@ const GUEST0=[
 ].map(c=>({...DEF,brows:'soft',...c}));
 let S={...DEF},tab='skin',active=null,crew=CREW0.map(c=>({...c}));const hist=[];
 try{S=clean(JSON.parse(localStorage.getItem(KEY)||'{}'),DEF)}catch(e){}
-try{const o=JSON.parse(localStorage.getItem(KEY+'-crew')||'null');if(Array.isArray(o)){crew=CREW0.map((d,i)=>o[i]?clean(o[i],d):{...d});if(crew[9].hair==='ombre')crew[9].hair='parted';[1,4,5,7].forEach(i=>{if(crew[i].hair==='short')crew[i].hair=CREW0[i].hair});const NINE_OLD={...DEF,skin:'#e6b98f',hair:'swept',hairC:B,eyes:'narrow',brows:'straight',nose:'button',mouth:'calm'};if(Object.keys(DEF).every(k=>crew[3][k]===NINE_OLD[k]))crew[3]={...CREW0[3]};const DIEW_OLD={...DEF,brows:'soft',skin:'#c98d5e',hair:'crop',hairC:B,eyes:'dot',nose:'wide',mouth:'grin'};if(Object.keys(DEF).every(k=>crew[1][k]===DIEW_OLD[k]))crew[1]={...CREW0[1]}}}catch(e){}
+try{const o=JSON.parse(localStorage.getItem(KEY+'-crew')||'null');if(Array.isArray(o)){crew=CREW0.map((d,i)=>o[i]?clean(o[i],d):{...d});if(crew[9].hair==='ombre')crew[9].hair='parted';[1,4,5,7].forEach(i=>{if(crew[i].hair==='short')crew[i].hair=CREW0[i].hair});const NINE_OLD={...DEF,skin:'#e6b98f',hair:'swept',hairC:B,eyes:'narrow',brows:'straight',nose:'button',mouth:'calm'};if(Object.keys(DEF).every(k=>crew[3][k]===NINE_OLD[k]))crew[3]={...CREW0[3]};const DIEW_OLD={...DEF,brows:'soft',skin:'#c98d5e',hair:'crop',hairC:B,eyes:'dot',nose:'wide',mouth:'grin'};if(Object.keys(DEF).every(k=>crew[1][k]===DIEW_OLD[k]))crew[1]={...CREW0[1]};const OLD202612={0:{skin:'#e8b68a',hair:'shaggy',hairC:B,eyes:'happy',brows:'none',nose:'button',mouth:'smile'},2:{skin:'#a8703f',hair:'buzz',hairC:B,eyes:'dot',nose:'wide',mouth:'smile',glasses:'round',hat:'cap',beard:'mustache'},8:{skin:'#e4b08a',hair:'messy',hairC:B,eyes:'narrow',brows:'angry',nose:'wide',mouth:'pout',glasses:'thin',beard:'stubble'}};for(const i in OLD202612){const od={...DEF,brows:'soft',...OLD202612[i]};if(Object.keys(DEF).every(k=>crew[i][k]===od[k]))crew[i]={...CREW0[i]}}}}catch(e){}
 const KEYS=Object.keys(DEF);
 const enc=s=>KEYS.map(k=>s[k].replace('#','')).join('.');
 const dec=(str,fb)=>{const p=String(str).split('.'),o={};KEYS.forEach((k,i)=>{if(p[i])o[k]=VAL[k]?p[i]:'#'+p[i]});return clean(o,fb)};
