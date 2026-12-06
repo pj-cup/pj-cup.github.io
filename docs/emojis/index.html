@@ -388,12 +388,13 @@ async function share(url,title){
   try{await navigator.clipboard.writeText(url);toast('Link copied');return}catch(e){}
   $('shareUrl').value=url;$('sdlg').hidden=false;$('shareUrl').select();
 }
+const crewRows=()=>Array.from({length:Math.ceil(crew.length/6)},(_,r)=>r*6);
 function crewView(){
   const tile=i=>`<button class="mate${active===i?' on':''}" data-i="${i}" aria-pressed="${active===i}">${render(crew[i])}<span>${LBL[i]}</span></button>`;
-  $('crew').innerHTML=[0,6].map(a=>`<div class="crow">${crew.slice(a,a+6).map((_,j)=>tile(a+j)).join('')}</div>`).join('');
+  $('crew').innerHTML=crewRows().map(a=>`<div class="crow">${crew.slice(a,a+6).map((_,j)=>tile(a+j)).join('')}</div>`).join('');
   $('stop').hidden=active===null;
 }
-function groupSvg(){return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 460">`+crew.map((s,i)=>{const x=i%6*200+(i>=6?100:0),y=Math.floor(i/6)*230;return render(s).replace('<svg ',`<svg x="${x}" y="${y}" width="200" height="200" `)+`<text x="${x+100}" y="${y+218}" text-anchor="middle" font-family="Fredoka,Arial,sans-serif" font-size="24" font-weight="600" fill="#1b1b3a">${LBL[i]}</text>`}).join('')+'</svg>'}
+function groupSvg(){return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 ${crewRows().length*230}">`+crew.map((s,i)=>{const r=Math.floor(i/6),n=Math.min(6,crew.length-r*6),x=(6-n)*100+i%6*200,y=r*230;return render(s).replace('<svg ',`<svg x="${x}" y="${y}" width="200" height="200" `)+`<text x="${x+100}" y="${y+218}" text-anchor="middle" font-family="Fredoka,Arial,sans-serif" font-size="24" font-weight="600" fill="#1b1b3a">${LBL[i]}</text>`}).join('')+'</svg>'}
 
 function tabs(){$('tabs').innerHTML=TABS.map(t=>`<button role="tab" id="t-${t.id}" data-t="${t.id}" aria-selected="${t.id===tab}">${t.label}</button>`).join('')}
 const opt=(k,v,l,vb)=>`<button class="opt${S[k]===v?' on':''}" data-k="${k}" data-v="${v}" aria-pressed="${S[k]===v}">${render({...S,[k]:v},vb)}<span>${l}</span></button>`;
@@ -428,7 +429,7 @@ let canvas=null;
 function toPng(str,w,h){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);res(c)};img.onerror=rej;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(str.replace('<svg ',`<svg width="${w}" height="${h}" `))})}
 async function showPng(str,w,h,title){try{canvas=await toPng(str,w,h);$('dlgT').textContent=title;$('pngImg').style.aspectRatio=w+'/'+h;$('pngImg').src=canvas.toDataURL('image/png');$('dlg').hidden=false;$('copyImg').focus()}catch(e){toast('Could not make the PNG')}}
 $('png').addEventListener('click',()=>showPng(render(S),512,512,'Your emoji, 512 × 512'));
-$('grp').addEventListener('click',()=>showPng(groupSvg(),2400,920,'Tennis crew, 2400 × 920'));
+$('grp').addEventListener('click',()=>showPng(groupSvg(),2400,crewRows().length*460,`Tennis crew, 2400 × ${crewRows().length*460}`));
 $('crew').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;if(active===i)return;hist.push({...S});active=i;S={...crew[i]};preview(true);panel();crewView();if(innerWidth<=820)$('big').scrollIntoView({behavior:'smooth',block:'center'})});
 $('share').addEventListener('click',()=>share(pageUrl()+'?e='+enc(S),'My emoji'));
 $('shareCrew').addEventListener('click',()=>share(pageUrl()+'?c='+crew.map(enc).join('~'),'Tennis crew emoji'));
