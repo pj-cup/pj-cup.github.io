@@ -350,7 +350,7 @@ const DEF={skin:'#8d5524',hair:'afro',hairC:'#1d1a19',eyes:'big',eyeC:'#5a3a22',
 const KEY='emoji-maker-v1';
 const clean=(o,fb)=>{const r={...fb};if(o&&typeof o==='object')for(const k in DEF){const v=o[k];if(typeof v==='string'&&(VAL[k]?Object.hasOwn(VAL[k],v):HEX.test(v)))r[k]=v}return r};
 const B='#1d1a19';
-const LBL=['Bank','Diew','Zid','Nine','Fight','Moo','Arm','Ohm','Golf','Prew','Nat','Aey'];
+const LBL=['Bank','Diew','Zid','Nine','Fight','Moo','Arm','Ohm','Golf','Prew','Nat','Aey','Harry'];
 const CREW0=[
   {skin:'#e8b68a',hair:'messy',hairC:B,eyes:'side',brows:'worried',nose:'piggy',mouth:'grin',ears:'small',cheeks:'sweat'},
   {skin:'#e0ac69',hair:'shaggy',hairC:B,eyes:'dot',nose:'line',mouth:'grin'},
@@ -364,6 +364,7 @@ const CREW0=[
   {skin:'#e0ac69',hair:'long',hairC:'#7c2f1a',eyes:'side',eyeC:'#5a3a22',brows:'worried',nose:'clown',mouth:'smirk',glasses:'shades',cheeks:'freckles',hat:'cap'},
   {skin:'#efc49d',hair:'fringe',hairC:B,eyes:'sleepy',brows:'soft',nose:'button',mouth:'ajar'},
   {skin:'#ffdbac',hair:'sleekbob',hairC:'#4a2e1e',eyes:'happy',eyeC:'#5a3a22',brows:'soft',nose:'small',mouth:'grin',cheeks:'rosy',ears:'none'},
+  {skin:'#d9a882',hair:'swept',hairC:B,eyes:'dot',brows:'straight',nose:'button',mouth:'smile'},
 ].map(c=>({...DEF,brows:'soft',...c}));
 // Generic guest faces for the session card maker (docs/book/); exported by render_emojis.py, not part of the crew editor.
 const GLBL=['Guest Boy','Guest Girl'];
