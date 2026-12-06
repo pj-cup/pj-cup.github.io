@@ -205,6 +205,7 @@ const EYES={
   sparkle:['Sparkle',()=>[72,128].map(x=>`<ellipse cx="${x}" cy="98" rx="9" ry="12" fill="${ink}"/><circle cx="${x+3}" cy="93" r="3.5" fill="#fff"/><circle cx="${x-3}" cy="104" r="1.8" fill="#fff"/>`).join('')],
   wide:['Wide',()=>[72,128].map(x=>`<circle cx="${x}" cy="98" r="12" fill="#fff" stroke="${ink}" stroke-width="2.5"/><circle cx="${x}" cy="98" r="3.5" fill="${ink}"/>`).join('')],
   glare:['Glare',()=>M(`<path d="M61 93 L83 99 Q72 108 61 93Z" fill="${ink}"/>`)],
+  doll:['Doll',e=>[[72,-1],[128,1]].map(([x,d])=>`<ellipse cx="${x}" cy="99" rx="14" ry="15" fill="#fff"/><circle cx="${x}" cy="101" r="11" fill="${e}"/><circle cx="${x}" cy="101" r="6" fill="${ink}"/><circle cx="${x+3.5}" cy="96.5" r="3" fill="#fff"/><circle cx="${x-3}" cy="105" r="1.5" fill="#fff"/>`+st(`M${x-16} 97 Q${x} 80 ${x+16} 97`,ink,4.5)+st(`M${x+15*d} 94 L${x+21*d} 88 M${x+11*d} 89 L${x+15*d} 83`,ink,2.5)).join('')],
   laugh:['Laughing',()=>M(st('M64 90 L80 98 L64 106',ink,5))],
 };
 const BROWS={
