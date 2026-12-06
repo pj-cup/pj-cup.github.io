@@ -79,6 +79,37 @@ h3{font-size:16px;margin:18px 2px 8px;font-weight:600}
 .url{width:100%;font:16px/1.4 ui-monospace,monospace;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);margin-bottom:12px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,30px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;opacity:0;transition:.25s;pointer-events:none;font-weight:500}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+.dance{background:var(--card);border-radius:24px;padding:16px;width:min(100%,1000px);max-height:100%;overflow:auto;text-align:center}
+.dance h3{margin:0 0 10px}
+.dance .row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}#sdlg{z-index:11}.dance .row button{min-width:130px}
+.floor{position:relative;aspect-ratio:16/11;border-radius:18px;overflow:hidden;background:linear-gradient(#5d9e4a,#3f7d33);container-type:inline-size;isolation:isolate}
+.floor>svg.lines,.floor>svg.net{position:absolute;inset:0;width:100%;height:100%;display:block}
+.floor>svg.net{z-index:2}
+.dancer{position:absolute;left:var(--x);bottom:calc(100% - var(--y));width:calc(var(--s)*9.5%);transform:translateX(-50%);z-index:var(--z)}
+.dz{transform-origin:50% 100%;animation:var(--m) var(--t) ease-in-out var(--d) infinite}
+.dz svg{display:block;width:100%;overflow:visible}
+.dancer b{display:block;color:#fff;font-weight:600;font-size:max(9px,calc(var(--s)*1.7cqw));line-height:1.1;text-shadow:0 1px 2px rgba(0,0,0,.7);white-space:nowrap}
+.dz .hd{transform-box:fill-box;transform-origin:50% 90%;animation:bob .6s ease-in-out var(--d) infinite alternate}
+.dz .arm{animation:wave .5s ease-in-out var(--d) infinite alternate}
+.dz .arm.l{transform-origin:40px 100px}.dz .arm.r{transform-origin:80px 100px;animation-name:waveR}
+.dz .leg{animation:kick .6s ease-in-out var(--d) infinite alternate}
+.dz .leg.l{transform-origin:50px 158px}.dz .leg.r{transform-origin:70px 158px;animation-direction:alternate-reverse}
+@keyframes bounce{0%,100%{transform:translateY(0) scale(1.06,.94)}50%{transform:translateY(-18%) scale(.97,1.03)}}
+@keyframes sway{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
+@keyframes shuffle{0%,100%{transform:translateX(-14%) rotate(-4deg)}50%{transform:translateX(14%) rotate(4deg)}}
+@keyframes spin{0%,55%{transform:rotateY(0) translateY(0)}75%{transform:rotateY(180deg) translateY(-10%)}100%{transform:rotateY(360deg) translateY(0)}}
+@keyframes bob{from{transform:rotate(-10deg)}to{transform:rotate(10deg)}}
+@keyframes wave{from{transform:rotate(-25deg)}to{transform:rotate(120deg)}}
+@keyframes waveR{from{transform:rotate(20deg)}to{transform:rotate(-110deg)}}
+@keyframes kick{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+.ball{position:absolute;top:30%;left:0;width:100%;height:0;z-index:4;animation:fly 3.2s linear infinite alternate}
+.ball i{position:absolute;left:0;width:2.2cqw;height:2.2cqw;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f4ff7a,#c5e01e);box-shadow:0 0 0 1px rgba(0,0,0,.2);animation:hop .8s cubic-bezier(.3,0,.7,1) infinite alternate}
+@keyframes fly{from{transform:translateX(6cqw)}to{transform:translateX(92cqw)}}
+@keyframes hop{from{transform:translateY(-14cqw)}to{transform:translateY(16cqw)}}
+.note{position:absolute;bottom:-8%;z-index:5;font-size:3.4cqw;color:#fff;opacity:0;animation:rise 4s linear infinite;text-shadow:0 1px 3px rgba(0,0,0,.5)}
+@keyframes rise{0%{transform:translateY(0) rotate(-10deg);opacity:0}15%{opacity:1}100%{transform:translateY(-62cqw) rotate(20deg);opacity:0}}
+@media(max-width:600px){.floor{aspect-ratio:1}.dance{padding:12px}}
+@media(prefers-reduced-motion:reduce){.floor *{animation:none!important}.ball,.note{display:none}}
 @media(max-width:820px){.app{grid-template-columns:minmax(0,1fr)}.preview{position:static}.big{width:min(100%,260px)}}
 @media(max-width:420px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){.big,.toast{transition:none}}
@@ -94,7 +125,7 @@ h3{font-size:16px;margin:18px 2px 8px;font-weight:600}
   <div class="court">
     <div class="chead">
       <div><h2 id="crewT">Tennis crew</h2><p>Tap a player to edit their face. Changes save to that player.</p></div>
-      <div class="cbtns"><button id="stop" hidden>Stop editing</button><button id="reset">Reset crew</button><button id="shareCrew">Share crew</button><button id="grp" class="pri">Save group PNG</button></div>
+      <div class="cbtns"><button id="stop" hidden>Stop editing</button><button id="reset">Reset crew</button><button id="dance">Dance</button><button id="shareCrew">Share crew</button><button id="grp" class="pri">Save group PNG</button></div>
     </div>
     <div id="crew" class="crew"></div>
   </div>
@@ -130,6 +161,13 @@ h3{font-size:16px;margin:18px 2px 8px;font-weight:600}
     <p>Anyone who opens this link sees the same emoji.</p>
     <input id="shareUrl" class="url" readonly aria-label="Share link">
     <div class="row"><button id="copyUrl" class="pri">Copy link</button><button id="sclose">Close</button></div>
+  </div>
+</div>
+<div id="ddlg" class="dlg" hidden>
+  <div class="dance" role="dialog" aria-modal="true" aria-labelledby="ddlgT">
+    <h3 id="ddlgT">Crew dance party</h3>
+    <div id="floor" class="floor" aria-label="The tennis crew dancing on a tennis court"></div>
+    <div class="row"><button id="dshare" class="pri">Share dance</button><button id="dmusic" aria-pressed="true">♪ Music on</button><button id="dclose">Close</button></div>
   </div>
 </div>
 <div id="toast" class="toast" role="status"></div>
@@ -386,10 +424,11 @@ try{const q=new URLSearchParams(location.search);
   if(q.get('e')){S=dec(q.get('e'),DEF);active=null}
 }catch(e){}
 const pageUrl=()=>location.href.split(/[?#]/)[0];
+let shareFrom=null;
 async function share(url,title){
   if(navigator.share){try{await navigator.share({title,url});return}catch(e){if(e&&e.name==='AbortError')return}}
   try{await navigator.clipboard.writeText(url);toast('Link copied');return}catch(e){}
-  $('shareUrl').value=url;$('sdlg').hidden=false;$('shareUrl').select();
+  shareFrom=document.activeElement;$('shareUrl').value=url;$('sdlg').hidden=false;$('shareUrl').select();
 }
 const crewRows=()=>Array.from({length:Math.ceil(crew.length/6)},(_,r)=>r*6);
 function crewView(){
@@ -437,10 +476,78 @@ $('crew').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!
 $('share').addEventListener('click',()=>share(pageUrl()+'?e='+enc(S),'My emoji'));
 $('shareCrew').addEventListener('click',()=>share(pageUrl()+'?c='+crew.map(enc).join('~'),'Tennis crew emoji'));
 $('copyUrl').addEventListener('click',async()=>{const i=$('shareUrl');i.select();try{await navigator.clipboard.writeText(i.value);toast('Link copied')}catch(e){try{document.execCommand('copy');toast('Link copied')}catch(e2){toast('Select the link and copy it')}}});
-const sclose=()=>{$('sdlg').hidden=true;$('share').focus()};
+const sclose=()=>{$('sdlg').hidden=true;(shareFrom&&document.contains(shareFrom)?shareFrom:$('share')).focus()};
 $('sclose').addEventListener('click',sclose);
 $('sdlg').addEventListener('click',e=>{if(e.target.id==='sdlg')sclose()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sdlg').hidden)sclose()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sdlg').hidden){e.preventDefault();sclose()}});
+// Dance party: the live crew (edits included) dancing on a perspective tennis court.
+const SHIRT=['#ff5a5f','#3fa9f5','#ffcf3f','#6bd36b','#a66cff','#ff9f43','#1b1b3a','#ffffff','#14b8a6','#f472b6'];
+const MOVES=[['bounce','.6s'],['sway','1.2s'],['shuffle','.9s'],['spin','2.4s']];
+const cy0=60,cy1=680,xl=y=>250-210*(y-cy0)/(cy1-cy0),xr=y=>1000-xl(y);
+const cline=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+function courtSvg(){
+  const sx=(y,f)=>xl(y)+(xr(y)-xl(y))*f,sl=(f)=>cline(sx(cy0,f),cy0,sx(cy1,f),cy1),hl=(y,a,b)=>cline(sx(y,a),y,sx(y,b),y);
+  const lines=[sl(0),sl(1),sl(.125),sl(.875),hl(cy0,0,1),hl(cy1,0,1),hl(170,.125,.875),hl(470,.125,.875),cline(sx(170,.5),170,sx(470,.5),470),cline(sx(cy0,.5),cy0,sx(cy0,.5),cy0+12),cline(sx(cy1,.5),cy1,sx(cy1,.5),cy1-14)].join('');
+  return `<svg class="lines" viewBox="0 0 1000 700" preserveAspectRatio="none" aria-hidden="true"><polygon points="${xl(cy0)-40},${cy0-30} ${xr(cy0)+40},${cy0-30} ${xr(cy1)+60},700 ${xl(cy1)-60},700" fill="#b9553c"/><g stroke="#fff" stroke-width="5" opacity=".9">${lines}</g></svg>`;
+}
+function netSvg(){
+  const y=300,a=xl(y)-24,b=xr(y)+24;
+  return `<svg class="net" viewBox="0 0 1000 700" preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="mesh" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 0H10V10" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/></pattern></defs><rect x="${a}" y="${y-52}" width="${b-a}" height="52" fill="rgba(20,20,30,.45)"/><rect x="${a}" y="${y-52}" width="${b-a}" height="52" fill="url(#mesh)"/><rect x="${a}" y="${y-56}" width="${b-a}" height="7" fill="#fff"/><rect x="${a-6}" y="${y-62}" width="8" height="64" fill="#2b2b3a"/><rect x="${b-2}" y="${y-62}" width="8" height="64" fill="#2b2b3a"/></svg>`;
+}
+function dancerSvg(s,c){
+  const k=s.skin,leg=(x1,x2)=>`<path d="M${x1} 158 L${x2} 208" stroke="#1b1b3a" stroke-width="12" stroke-linecap="round"/><ellipse cx="${x2}" cy="212" rx="12" ry="7" fill="#fff" stroke="#ccc" stroke-width="1.5"/>`;
+  return `<svg viewBox="0 0 120 222" aria-hidden="true"><g class="leg l">${leg(50,44)}</g><g class="leg r">${leg(70,76)}</g><g class="arm l"><path d="M40 102 L20 140" stroke="${k}" stroke-width="10" stroke-linecap="round"/></g><path d="M32 100 Q60 88 88 100 L84 162 Q60 170 36 162Z" fill="${c}" stroke="rgba(0,0,0,.15)" stroke-width="2"/><g class="arm r"><path d="M80 102 L100 138" stroke="${k}" stroke-width="10" stroke-linecap="round"/><path d="M100 138 L106 116" stroke="#333" stroke-width="5" stroke-linecap="round"/><ellipse cx="110" cy="98" rx="11" ry="16" fill="rgba(255,255,255,.25)" stroke="#e23d3d" stroke-width="4" transform="rotate(12 110 98)"/></g><g class="hd">${render(s).replace('<svg ','<svg x="10" y="0" width="100" height="100" ')}</g></svg>`;
+}
+function danceView(){
+  const n=crew.length,rows=[[124,.62],[226,.74],[440,.9],[650,1.05]],base=Math.floor(n/4),extra=n%4;let i=0,h='';
+  rows.forEach(([y,sc],r)=>{const c=base+(r<extra?1:0),a=xl(y)+40,b=xr(y)-40;for(let j=0;j<c;j++,i++){const x=c===1?500:r%2?a+(b-a)*j/(c-1):a+(b-a)*(j+.5)/c,[m,t]=MOVES[(i+r)%MOVES.length];h+=`<div class="dancer" style="--x:${(x/10).toFixed(1)}%;--y:${(y/7).toFixed(1)}%;--s:${sc};--z:${r<2?1:3+r};--m:${m};--t:${t};--d:-${(i*.23%1.2).toFixed(2)}s"><div class="dz">${dancerSvg(crew[i],SHIRT[i%SHIRT.length])}</div><b>${LBL[i]}</b></div>`}});
+  const notes=['♪','♫','🎾','♪','♬','🎶'].map((t,j)=>`<span class="note" style="left:${8+j*16}%;animation-delay:${j*.7}s">${t}</span>`).join('');
+  $('floor').innerHTML=courtSvg()+netSvg()+h+`<div class="ball"><i></i></div>`+notes;
+}
+const dclose=()=>{music.stop();$('ddlg').hidden=true;$('floor').innerHTML='';$('dance').focus()};
+// Dance music: an original chiptune loop synthesised with Web Audio (no audio files). 120 BPM, C–Am–F–G, look-ahead scheduler.
+const music=(()=>{
+  let ctx=null,out=null,noise=null,timer=null,step=0,next=0,onchange=()=>{};
+  const SPB=60/120/4,f=m=>440*2**((m-69)/12),ROOT=[48,45,41,43],CHD=[[60,64,67],[57,60,64],[53,57,60],[55,59,62]],_=0;
+  const MEL=[[72,_,76,_,79,_,76,_,77,76,74,_,72,_,_,_],[72,_,69,_,72,_,76,_,74,_,72,_,69,_,_,_],[69,_,72,_,77,_,76,_,74,_,72,_,74,_,_,_],[71,74,79,74,71,74,79,74,77,_,76,_,74,_,71,_]];
+  const tone=(type,fr,t,d,g)=>{const o=ctx.createOscillator(),a=ctx.createGain();o.type=type;o.frequency.value=fr;a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(g,t+.005);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(out);o.start(t);o.stop(t+d+.02)};
+  const kick=t=>{const o=ctx.createOscillator(),a=ctx.createGain();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);a.gain.setValueAtTime(.9,t);a.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(a).connect(out);o.start(t);o.stop(t+.27)};
+  const hiss=(t,d,g,type,fr)=>{const n=ctx.createBufferSource(),fl=ctx.createBiquadFilter(),a=ctx.createGain();n.buffer=noise;fl.type=type;fl.frequency.value=fr;a.gain.setValueAtTime(g,t);a.gain.exponentialRampToValueAtTime(.001,t+d);n.connect(fl).connect(a).connect(out);n.start(t);n.stop(t+d+.02)};
+  function play(i,t){
+    const bar=Math.floor(i/16)%4,s=i%16,m=MEL[bar][s];
+    if(s%8===0)kick(t);
+    if(s%8===4)hiss(t,.16,.45,'bandpass',1800);
+    if(s%2===1)hiss(t,.04,s%4===3?.12:.06,'highpass',7000);
+    if(s%2===0)tone('triangle',f(ROOT[bar]+(s%4?12:0)),t,SPB*1.8,.35);
+    if(s%4===2)CHD[bar].forEach(c=>tone('square',f(c),t,SPB*1.2,.03));
+    if(m)tone('square',f(m),t,SPB*1.7,.07);
+  }
+  function tick(){while(next<ctx.currentTime+.12){play(step++,next);next+=SPB}}
+  return{
+    blocked:()=>!!(timer&&ctx&&ctx.state!=='running'),
+    onChange(fn){onchange=fn},
+    resume(){if(ctx)ctx.resume()},
+    start(){
+      if(timer)return;
+      try{if(!ctx){ctx=new(window.AudioContext||window.webkitAudioContext)();ctx.onstatechange=()=>onchange();out=ctx.createGain();out.connect(ctx.destination);noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}}catch(e){return}
+      ctx.resume();const t=ctx.currentTime;out.gain.cancelScheduledValues(t);out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(.25,t+.3);
+      step=0;next=t+.06;tick();timer=setInterval(tick,25);onchange();
+    },
+    stop(){if(!timer)return;clearInterval(timer);timer=null;const t=ctx.currentTime;out.gain.cancelScheduledValues(t);out.gain.setValueAtTime(out.gain.value,t);out.gain.linearRampToValueAtTime(0,t+.2);onchange()}
+  };
+})();
+let musicOn=true;try{musicOn=localStorage.getItem(KEY+'-music')!=='off'}catch(e){}
+function musicBtn(){const b=$('dmusic'),bl=music.blocked();b.textContent=!musicOn?'♪ Music off':bl?'♪ Play music':'♪ Music on';b.setAttribute('aria-pressed',String(musicOn&&!bl))}
+music.onChange(musicBtn);
+$('dmusic').addEventListener('click',()=>{if(musicOn&&music.blocked()){music.resume();return}musicOn=!musicOn;try{localStorage.setItem(KEY+'-music',musicOn?'on':'off')}catch(e){}musicOn?music.start():music.stop();musicBtn()});
+$('ddlg').addEventListener('pointerdown',e=>{if(music.blocked()&&e.target.id!=='dmusic')music.resume()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)music.stop();else if(!$('ddlg').hidden&&musicOn)music.start()});
+const openDance=()=>{danceView();$('ddlg').hidden=false;$('dclose').focus();if(musicOn)music.start();musicBtn()};
+$('dance').addEventListener('click',openDance);
+$('dshare').addEventListener('click',()=>share(pageUrl()+'?c='+crew.map(enc).join('~')+'&dance=1','Tennis crew dance party'));
+$('dclose').addEventListener('click',dclose);
+$('ddlg').addEventListener('click',e=>{if(e.target.id==='ddlg')dclose()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!$('ddlg').hidden)dclose()});
 $('stop').addEventListener('click',()=>{active=null;crewView();toast('Edits now go to a free emoji')});
 $('reset').addEventListener('click',()=>{crew=CREW0.map(c=>({...c}));if(active!==null){S={...crew[active]}}preview(true);panel();crewView();toast('Crew reset')});
 $('copyImg').addEventListener('click',async()=>{try{const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);toast('Image copied')}catch(e){toast('Copy blocked: right-click the image instead')}});
@@ -450,6 +557,7 @@ $('dlg').addEventListener('click',e=>{if(e.target.id==='dlg')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dlg').hidden)close()});
 
 crewView();tabs();panel();preview(false);
+try{if(new URLSearchParams(location.search).get('dance'))openDance()}catch(e){}
 }
 </script>
 </body>
