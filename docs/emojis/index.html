@@ -144,7 +144,7 @@ const base=(c,o=1)=>`<path d="M30 102 Q28 32 100 32 Q172 32 170 102 Q156 62 100 
 const ring=(cx,cy,R,r,c,from,to,step)=>{let o='';for(let a=from;a<=to;a+=step){const t=a*Math.PI/180;o+=`<circle cx="${(cx+R*Math.cos(t)).toFixed(1)}" cy="${(cy+R*Math.sin(t)).toFixed(1)}" r="${r}" fill="${c}"/>`}return o};
 const mus=c=>`<path d="M78 136 Q90 124 100 131 Q110 124 122 136 Q110 139 100 135 Q90 139 78 136Z" fill="${c}"/>`;
 
-const SKIN=[['#ffdbac','Light'],['#f1c27d','Medium-light'],['#e0ac69','Medium'],['#c68642','Medium-dark'],['#8d5524','Dark'],['#5c3a21','Deep'],['#ffcc33','Classic yellow'],['#fde7d6','Fair'],['#c9a274','Olive'],['#3d2314','Ebony'],['#9fd36a','Alien green'],['#8fb8ff','Sky blue']];
+const SKIN=[['#ffdbac','Light'],['#f1c27d','Medium-light'],['#e0ac69','Medium'],['#c68642','Medium-dark'],['#8d5524','Dark'],['#5c3a21','Deep'],['#ffcc33','Classic yellow'],['#fde7d6','Fair'],['#c9a274','Olive'],['#3d2314','Ebony'],['#9fd36a','Alien green'],['#8fb8ff','Sky blue'],['#c48a64','Tan']];
 const HC=[['#1d1a19','Black'],['#4a2e1e','Dark brown'],['#8a5631','Brown'],['#e2b75c','Blonde'],['#b5452b','Red'],['#bdb8b0','Gray'],['#f2f0ea','White'],['#e86aa6','Pink'],['#3f6fd8','Blue'],['#7c2f1a','Auburn'],['#ff8a3d','Orange'],['#7a3fbf','Purple'],['#2fb38a','Teal'],['#cddc24','Neon']];
 const EC=[['#5a3a22','Brown'],['#2f6fb0','Blue'],['#3c8a4f','Green'],['#8a6d3b','Hazel'],['#6b6f78','Gray'],['#1d1a19','Black'],['#8a4fbf','Violet'],['#b8862b','Amber'],['#c0293b','Red']];
 
@@ -180,6 +180,7 @@ const HAIR={
   topknot:['Top knot',c=>[`<circle cx="100" cy="22" r="17" fill="${c}"/>`,`<path d="M34 92 Q30 30 100 28 Q170 30 166 92 Q156 56 100 54 Q44 56 34 92Z" fill="${c}"/><rect x="88" y="32" width="24" height="6" rx="3" fill="#e2483d"/>`]],
   bob:['Bob',c=>[`<path d="M22 108 Q16 24 100 22 Q184 24 178 108 L180 152 Q162 164 146 152 L54 152 Q38 164 20 152Z" fill="${c}"/>`,`<path d="M28 104 Q20 28 100 26 Q180 28 172 104 Q168 86 162 78 Q140 72 100 72 Q60 72 38 78 Q32 86 28 104Z" fill="${c}"/>`]],
   wavy:['Long wavy',c=>[`<path d="M28 110 Q20 26 100 26 Q180 26 172 110 Q184 130 172 150 Q184 168 168 184 Q150 192 144 170 L56 170 Q50 192 32 184 Q16 168 28 150 Q16 130 28 110Z" fill="${c}"/>`,`<path d="M30 106 Q26 30 100 30 Q172 30 170 104 Q156 54 98 58 Q66 78 30 106Z" fill="${c}"/>`]],
+  messybob:['Messy bob',c=>[`<path d="M20 108 Q14 22 100 20 Q186 22 180 108 L184 146 L174 140 L176 158 L162 148 L158 160 L146 150 L54 150 L42 160 L38 148 L24 158 L26 140 L16 146Z" fill="${c}" stroke="${c}" stroke-width="2" stroke-linejoin="round"/>`,`<path d="M26 108 Q16 26 100 22 Q184 26 174 108 Q172 92 166 82 Q162 90 158 98 Q154 80 146 72 Q142 82 136 90 Q130 76 124 68 Q118 78 110 84 Q106 72 98 64 Q90 74 84 78 Q82 70 74 64 Q66 74 60 86 Q56 76 50 72 Q44 84 40 94 Q32 98 26 108Z" fill="${c}" stroke="${c}" stroke-width="2" stroke-linejoin="round"/><path d="M70 32 Q90 40 94 66 M128 30 Q142 44 136 64 M46 50 Q38 70 36 96" fill="none" stroke="#fff" stroke-width="2" opacity=".35" stroke-linecap="round"/>`]],
   braids:['Braids',c=>[[26,174].map(x=>[0,1,2,3,4].map(i=>`<ellipse cx="${x}" cy="${112+i*15}" rx="11" ry="9" fill="${c}"/>`).join('')+`<circle cx="${x}" cy="186" r="5" fill="#e86aa6"/>`).join(''),`<path d="M30 110 Q24 28 100 26 Q176 28 170 110 Q164 60 106 44 L100 38 L94 44 Q36 60 30 110Z" fill="${c}"/>`]],
 };
 const dot=x=>`<ellipse cx="${x}" cy="98" rx="7" ry="9" fill="${ink}"/><circle cx="${x+2.5}" cy="94.5" r="2.2" fill="#fff"/>`;
@@ -344,7 +345,7 @@ const DEF={skin:'#8d5524',hair:'afro',hairC:'#1d1a19',eyes:'big',eyeC:'#5a3a22',
 const KEY='emoji-maker-v1';
 const clean=(o,fb)=>{const r={...fb};if(o&&typeof o==='object')for(const k in DEF){const v=o[k];if(typeof v==='string'&&(VAL[k]?Object.hasOwn(VAL[k],v):HEX.test(v)))r[k]=v}return r};
 const B='#1d1a19';
-const LBL=['Bank','Diew','Zid','Nine','Fight','Moo','Arm','Ohm','Golf','Prew','Nat'];
+const LBL=['Bank','Diew','Zid','Nine','Fight','Moo','Arm','Ohm','Golf','Prew','Nat','Aey'];
 const CREW0=[
   {skin:'#e8b68a',hair:'messy',hairC:B,eyes:'side',brows:'worried',nose:'piggy',mouth:'grin',ears:'small',cheeks:'sweat'},
   {skin:'#e0ac69',hair:'shaggy',hairC:B,eyes:'dot',nose:'line',mouth:'grin'},
@@ -357,6 +358,7 @@ const CREW0=[
   {skin:'#c9a274',hair:'crop',hairC:B,eyes:'side',brows:'angry',nose:'clown',mouth:'grin',ears:'stud',glasses:'thin',beard:'stubble',hat:'capb'},
   {skin:'#e0ac69',hair:'long',hairC:'#7c2f1a',eyes:'side',eyeC:'#5a3a22',brows:'worried',nose:'clown',mouth:'smirk',glasses:'shades',cheeks:'freckles',hat:'cap'},
   {skin:'#efc49d',hair:'fringe',hairC:B,eyes:'sleepy',brows:'soft',nose:'button',mouth:'ajar'},
+  {skin:'#c48a64',hair:'messybob',hairC:'#4a2e1e',eyes:'side',eyeC:'#5a3a22',brows:'thin',nose:'wide',mouth:'pout',ears:'none'},
 ].map(c=>({...DEF,brows:'soft',...c}));
 // Generic guest faces for the session card maker (docs/book/); exported by render_emojis.py, not part of the crew editor.
 const GLBL=['Guest Boy','Guest Girl'];
