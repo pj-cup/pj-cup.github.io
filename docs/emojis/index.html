@@ -184,6 +184,7 @@ const HAIR={
   swoop:['Swoop bob',c=>[`<path d="M24 110 Q18 28 100 26 Q182 28 176 110 Q178 136 188 148 Q174 162 156 150 L44 150 Q26 162 12 148 Q22 136 24 110Z" fill="${c}"/>`,`<path d="M100 28 Q36 26 28 108 Q26 120 32 130 Q36 98 52 82 Q80 66 100 40 Q122 68 150 86 Q166 100 168 130 Q174 120 172 108 Q164 26 100 28Z" fill="${c}"/><path d="M118 42 Q128 37 138 42" fill="none" stroke="#fff" stroke-width="4" opacity=".75" stroke-linecap="round"/><circle cx="109" cy="44" r="2.6" fill="#fff" opacity=".75"/>`]],
   sleekbob:['Sleek bob',c=>[`<path d="M24 108 Q18 26 100 24 Q182 26 176 108 L178 148 Q178 166 158 164 L42 164 Q22 166 22 148Z" fill="${c}"/><path d="M22 136 L22 148 Q22 166 42 164 L60 164 L60 136Z M178 136 L178 148 Q178 166 158 164 L140 164 L140 136Z" fill="#c08a5a" opacity=".35"/>`,`<path d="M100 28 Q34 28 28 110 L28 150 Q34 166 48 156 Q40 112 50 82 Q70 50 100 38 Q130 50 150 82 Q160 112 152 156 Q166 166 172 150 L172 110 Q166 28 100 28Z" fill="${c}"/><path d="M28 136 L28 150 Q34 166 48 156 Q44 146 43 136Z M172 136 L172 150 Q166 166 152 156 Q156 146 157 136Z" fill="#c08a5a" opacity=".35"/><path d="M100 30 L100 40" stroke="#fff" stroke-width="2.5" opacity=".35" stroke-linecap="round"/><path d="M60 46 Q76 36 92 34 M140 46 Q124 36 108 34" fill="none" stroke="#fff" stroke-width="3" opacity=".18" stroke-linecap="round"/>`]],
   braids:['Braids',c=>[[26,174].map(x=>[0,1,2,3,4].map(i=>`<ellipse cx="${x}" cy="${112+i*15}" rx="11" ry="9" fill="${c}"/>`).join('')+`<circle cx="${x}" cy="186" r="5" fill="#e86aa6"/>`).join(''),`<path d="M30 110 Q24 28 100 26 Q176 28 170 110 Q164 60 106 44 L100 38 L94 44 Q36 60 30 110Z" fill="${c}"/>`]],
+  tousled:['Wavy medium',c=>[`<path d="M26 110 Q10 70 30 46 Q36 22 66 20 Q84 6 104 14 Q130 6 148 22 Q176 28 174 56 Q190 80 174 110 Q188 124 180 138 Q190 154 174 164 Q162 172 154 158 L46 158 Q38 172 26 164 Q10 154 20 138 Q12 124 26 110Z" fill="${c}"/>`,`<path d="M28 112 Q18 30 96 22 Q178 22 172 112 Q168 94 160 84 Q158 70 144 62 Q130 54 114 58 Q98 58 86 62 Q72 66 60 62 Q46 66 40 82 Q32 96 28 112Z" fill="${c}"/><path d="M66 32 Q54 6 86 4 Q74 14 94 26Z" fill="${c}"/><path d="M60 40 Q78 30 98 34 M118 34 Q140 34 152 50 M40 70 Q44 56 54 50" fill="none" stroke="#fff" stroke-width="3" opacity=".3" stroke-linecap="round"/>`]],
 };
 const dot=x=>`<ellipse cx="${x}" cy="98" rx="7" ry="9" fill="${ink}"/><circle cx="${x+2.5}" cy="94.5" r="2.2" fill="#fff"/>`;
 const arc=x=>st(`M${x-11} 101 Q${x} 88 ${x+11} 101`,ink,5);
@@ -256,6 +257,7 @@ const MOUTH={
   wobbly:['Wobbly',()=>st('M82 146 Q88 140 94 146 Q100 152 106 146 Q112 140 118 146',ink,4)],
   cat:['Cat',()=>st('M82 140 Q91 150 100 141 Q109 150 118 140',ink,5)],
   gap:['Gap tooth',()=>grin+`<path d="M81 138 H119 Q118 143 115 145 H85 Q82 143 81 138Z" fill="#fff"/><rect x="98" y="137" width="4" height="9" fill="${D}"/>`],
+  beam:['Open smile',()=>grin],
   fangs:['Fangs',()=>grin+`<path d="M86 138 L91 149 L96 138Z M104 138 L109 149 L114 138Z" fill="#fff"/>`],
   shout:['Shout',()=>`<ellipse cx="100" cy="148" rx="16" ry="13" fill="${D}" stroke="${ink}" stroke-width="3"/><path d="M90 156 Q100 148 110 156 Q100 161 90 156Z" fill="#ff6f86"/>`],
   zip:['Zipped',()=>st('M82 145 H118',ink,4)+st([88,94,100,106,112].map(x=>`M${x} 140 V150`).join(' '),ink,2)],
@@ -350,7 +352,7 @@ const DEF={skin:'#8d5524',hair:'afro',hairC:'#1d1a19',eyes:'big',eyeC:'#5a3a22',
 const KEY='emoji-maker-v1';
 const clean=(o,fb)=>{const r={...fb};if(o&&typeof o==='object')for(const k in DEF){const v=o[k];if(typeof v==='string'&&(VAL[k]?Object.hasOwn(VAL[k],v):HEX.test(v)))r[k]=v}return r};
 const B='#1d1a19';
-const LBL=['Bank','Diew','Zid','Nine','Fight','Moo','Arm','Ohm','Golf','Prew','Nat','Aey','Harry'];
+const LBL=['Bank','Diew','Zid','Nine','Fight','Moo','Arm','Ohm','Golf','Prew','Nat','Aey','Harry','Matas'];
 const CREW0=[
   {skin:'#e8b68a',hair:'messy',hairC:B,eyes:'side',brows:'worried',nose:'piggy',mouth:'grin',ears:'small',cheeks:'sweat'},
   {skin:'#e0ac69',hair:'shaggy',hairC:B,eyes:'dot',nose:'line',mouth:'grin'},
@@ -365,6 +367,7 @@ const CREW0=[
   {skin:'#efc49d',hair:'fringe',hairC:B,eyes:'sleepy',brows:'soft',nose:'button',mouth:'ajar'},
   {skin:'#ffdbac',hair:'sleekbob',hairC:'#4a2e1e',eyes:'happy',eyeC:'#5a3a22',brows:'soft',nose:'small',mouth:'grin',cheeks:'rosy',ears:'none'},
   {skin:'#d9a882',hair:'swept',hairC:B,eyes:'dot',brows:'straight',nose:'button',mouth:'smile'},
+  {skin:'#ffcc33',hair:'tousled',hairC:'#4a2e1e',eyes:'dot',brows:'soft',nose:'button',mouth:'beam'},
 ].map(c=>({...DEF,brows:'soft',...c}));
 // Generic guest faces for the session card maker (docs/book/); exported by render_emojis.py, not part of the crew editor.
 const GLBL=['Guest Boy','Guest Girl'];
