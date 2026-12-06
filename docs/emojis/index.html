@@ -79,8 +79,11 @@ h3{font-size:16px;margin:18px 2px 8px;font-weight:600}
 .url{width:100%;font:16px/1.4 ui-monospace,monospace;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);margin-bottom:12px}
 .toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,30px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;opacity:0;transition:.25s;pointer-events:none;font-weight:500}
 .toast.show{opacity:1;transform:translate(-50%,0)}
-.dance{background:var(--card);border-radius:24px;padding:16px;width:min(100%,1000px);max-height:100%;overflow:auto;text-align:center}
-.dance h3{margin:0 0 10px}
+.dance{position:relative;background:var(--card);border-radius:24px;padding:16px;width:min(100%,1000px);max-height:100%;overflow:auto;text-align:center}
+.dance h3{margin:0 0 10px;padding:0 56px;min-height:36px;display:flex;align-items:center;justify-content:center}
+.dance .dmusic{position:absolute;top:8px;right:8px;width:52px;height:52px;min-width:0;padding:0;border-radius:50%;font-size:28px;line-height:1;display:grid;place-items:center}
+@media(prefers-reduced-motion:no-preference){.dance .dmusic.wait{animation:mpulse 1.2s ease-in-out infinite}}
+@keyframes mpulse{50%{transform:scale(1.12)}}
 .dance .row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}#sdlg{z-index:11}.dance .row button{min-width:130px}
 .floor{position:relative;aspect-ratio:16/11;border-radius:18px;overflow:hidden;background:linear-gradient(#5d9e4a,#3f7d33);container-type:inline-size;isolation:isolate}
 .floor>svg.lines,.floor>svg.net{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -166,8 +169,9 @@ h3{font-size:16px;margin:18px 2px 8px;font-weight:600}
 <div id="ddlg" class="dlg" hidden>
   <div class="dance" role="dialog" aria-modal="true" aria-labelledby="ddlgT">
     <h3 id="ddlgT">Crew dance party</h3>
+    <button id="dmusic" class="dmusic" aria-pressed="true" aria-label="Music on" title="Music on">🔊</button>
     <div id="floor" class="floor" aria-label="The tennis crew dancing on a tennis court"></div>
-    <div class="row"><button id="dshare" class="pri">Share dance</button><button id="dmusic" aria-pressed="true">♪ Music on</button><button id="dclose">Close</button></div>
+    <div class="row"><button id="dshare" class="pri">Share dance</button><button id="dclose">Close</button></div>
   </div>
 </div>
 <div id="toast" class="toast" role="status"></div>
@@ -537,7 +541,7 @@ const music=(()=>{
   };
 })();
 let musicOn=true;try{musicOn=localStorage.getItem(KEY+'-music')!=='off'}catch(e){}
-function musicBtn(){const b=$('dmusic'),bl=music.blocked();b.textContent=!musicOn?'♪ Music off':bl?'♪ Play music':'♪ Music on';b.setAttribute('aria-pressed',String(musicOn&&!bl))}
+function musicBtn(){const b=$('dmusic'),bl=music.blocked(),w=musicOn&&bl,l=!musicOn?'Music off':w?'Tap to play music':'Music on';b.textContent=!musicOn?'🔇':w?'🔈':'🔊';b.setAttribute('aria-label',l);b.title=l;b.classList.toggle('wait',w);b.setAttribute('aria-pressed',String(musicOn&&!bl))}
 music.onChange(musicBtn);
 $('dmusic').addEventListener('click',()=>{if(musicOn&&music.blocked()){music.resume();return}musicOn=!musicOn;try{localStorage.setItem(KEY+'-music',musicOn?'on':'off')}catch(e){}musicOn?music.start():music.stop();musicBtn()});
 $('ddlg').addEventListener('pointerdown',e=>{if(music.blocked()&&e.target.id!=='dmusic')music.resume()});
