@@ -422,9 +422,11 @@ try{S=clean(JSON.parse(localStorage.getItem(KEY)||'{}'),DEF)}catch(e){}
 try{const o=JSON.parse(localStorage.getItem(KEY+'-crew')||'null');if(Array.isArray(o)){crew=CREW0.map((d,i)=>o[i]?clean(o[i],d):{...d});if(crew[9].hair==='ombre')crew[9].hair='parted';[1,4,5,7].forEach(i=>{if(crew[i].hair==='short')crew[i].hair=CREW0[i].hair});const NINE_OLD={...DEF,skin:'#e6b98f',hair:'swept',hairC:B,eyes:'narrow',brows:'straight',nose:'button',mouth:'calm'};if(Object.keys(DEF).every(k=>crew[3][k]===NINE_OLD[k]))crew[3]={...CREW0[3]};const DIEW_OLD={...DEF,brows:'soft',skin:'#c98d5e',hair:'crop',hairC:B,eyes:'dot',nose:'wide',mouth:'grin'};if(Object.keys(DEF).every(k=>crew[1][k]===DIEW_OLD[k]))crew[1]={...CREW0[1]};const OLD202612={9:{skin:'#f0c9a4',hair:'parted',hairC:'#231c1a',eyes:'dot',brows:'worried',nose:'button',mouth:'calm'},4:{skin:'#d29a68',hair:'textured',hairC:B,eyes:'happy',nose:'button',mouth:'grin'},0:{skin:'#e8b68a',hair:'shaggy',hairC:B,eyes:'happy',brows:'none',nose:'button',mouth:'smile'},2:{skin:'#a8703f',hair:'buzz',hairC:B,eyes:'dot',nose:'wide',mouth:'smile',glasses:'round',hat:'cap',beard:'mustache'},11:{skin:'#c48a64',hair:'messybob',hairC:'#4a2e1e',eyes:'side',eyeC:'#5a3a22',brows:'thin',nose:'wide',mouth:'pout',ears:'none'},8:{skin:'#e4b08a',hair:'messy',hairC:B,eyes:'narrow',brows:'angry',nose:'wide',mouth:'pout',glasses:'thin',beard:'stubble'}};for(const i in OLD202612){const od={...DEF,brows:'soft',...OLD202612[i]};if(Object.keys(DEF).every(k=>crew[i][k]===od[k]))crew[i]={...CREW0[i]}}}}catch(e){}
 const KEYS=Object.keys(DEF);
 const enc=s=>KEYS.map(k=>s[k].replace('#','')).join('.');
+const encDiff=(s,d)=>KEYS.map(k=>s[k]===d[k]?'':s[k].replace('#','')).join('.').replace(/\.+$/,'');
+const crewQ=()=>'c='+crew.map((s,i)=>encDiff(s,CREW0[i])).join('~').replace(/~+$/,'');
 const dec=(str,fb)=>{const p=String(str).split('.'),o={};KEYS.forEach((k,i)=>{if(p[i])o[k]=VAL[k]?p[i]:'#'+p[i]});return clean(o,fb)};
 try{const q=new URLSearchParams(location.search);
-  if(q.get('c')){const L=q.get('c').split('~');crew=CREW0.map((d,i)=>L[i]?dec(L[i],d):{...d})}
+  if(q.has('c')){const L=q.get('c').split('~');crew=CREW0.map((d,i)=>L[i]?dec(L[i],d):{...d})}
   if(q.get('e')){S=dec(q.get('e'),DEF);active=null}
 }catch(e){}
 const pageUrl=()=>location.href.split(/[?#]/)[0];
@@ -478,7 +480,7 @@ $('png').addEventListener('click',()=>showPng(render(S),512,512,'Your emoji, 512
 $('grp').addEventListener('click',()=>showPng(groupSvg(),2400,crewRows().length*460,`Tennis crew, 2400 × ${crewRows().length*460}`));
 $('crew').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;if(active===i)return;hist.push({...S});active=i;S={...crew[i]};preview(true);panel();crewView();if(innerWidth<=820)$('big').scrollIntoView({behavior:'smooth',block:'center'})});
 $('share').addEventListener('click',()=>share(pageUrl()+'?e='+enc(S),'My emoji'));
-$('shareCrew').addEventListener('click',()=>share(pageUrl()+'?c='+crew.map(enc).join('~'),'Tennis crew emoji'));
+$('shareCrew').addEventListener('click',()=>share(pageUrl()+'?'+crewQ(),'Tennis crew emoji'));
 $('copyUrl').addEventListener('click',async()=>{const i=$('shareUrl');i.select();try{await navigator.clipboard.writeText(i.value);toast('Link copied')}catch(e){try{document.execCommand('copy');toast('Link copied')}catch(e2){toast('Select the link and copy it')}}});
 const sclose=()=>{$('sdlg').hidden=true;(shareFrom&&document.contains(shareFrom)?shareFrom:$('share')).focus()};
 $('sclose').addEventListener('click',sclose);
@@ -548,7 +550,7 @@ $('ddlg').addEventListener('pointerdown',e=>{if(music.blocked()&&e.target.id!=='
 document.addEventListener('visibilitychange',()=>{if(document.hidden)music.stop();else if(!$('ddlg').hidden&&musicOn)music.start()});
 const openDance=()=>{danceView();$('ddlg').hidden=false;$('dclose').focus();if(musicOn)music.start();musicBtn()};
 $('dance').addEventListener('click',openDance);
-$('dshare').addEventListener('click',()=>share(pageUrl()+'?c='+crew.map(enc).join('~')+'&dance=1','Tennis crew dance party'));
+$('dshare').addEventListener('click',()=>share(pageUrl()+'?'+crewQ()+'&dance=1','Tennis crew dance party'));
 $('dclose').addEventListener('click',dclose);
 $('ddlg').addEventListener('click',e=>{if(e.target.id==='ddlg')dclose()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!$('ddlg').hidden)dclose()});
