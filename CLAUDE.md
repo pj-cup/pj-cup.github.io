@@ -20,7 +20,15 @@ Check that a snapshot's head-to-head grid and standings table are internally con
 python3 verify.py csv/YYYYMMDD.csv
 ```
 
-Exits non-zero if it finds a mismatch. No dependencies (except Chrome for `render_emojis.py`), no install step, no test suite, no linter — all three scripts use only the Python standard library.
+Exits non-zero if it finds a mismatch. No dependencies (except Chrome for `render_emojis.py` and the browser tests), no install step, no linter — all three scripts use only the Python standard library.
+
+Run the test suite (stdlib `unittest`, ~35s):
+
+```
+python3 -m unittest
+```
+
+`tests/` holds unit tests for `build.py` and `verify.py`, plus a full `build.main()` run into a temp folder (outputs, idempotence, and that the committed `docs/*.html` match a fresh build, so a forgotten rebuild fails). It also checks that every `csv/*.csv` passes `verify.py`. The browser tests (`test_book.py`, `test_emojis.py`) drive `docs/book/` and `docs/emojis/` in headless Chrome via `tests/browser.py`. That file serves `docs/` locally and injects `tests/js/harness.js` (share/clipboard stubs, `T` helpers) plus each test's scenario script into the page. Both pages keep their JS private, so scenarios only touch the DOM, URL and localStorage. `test_emojis.py` also compares `render()` of every `CREW0`/`GUEST0` face with the committed `docs/emojis/*.svg`. Without Chrome (or with `CHROME` pointing nowhere) the browser tests are skipped.
 
 Render the crew emojis (faces defined by `CREW0`/`LBL`/`render()` in `docs/emojis/index.html`, plus the generic `GUEST0`/`GLBL` guest faces → `guest-boy`/`guest-girl`) to `docs/emojis/<key>.svg` + `<key>-64.png`/`-128.png`/`-256.png`:
 
@@ -97,7 +105,8 @@ Each layer's options (`HAIR`, `EYES`, `BROWS`, `NOSE`, `MOUTH`, `EARS`, `BEARD`,
 
 ## Verification workflow
 
-There's no automated test suite; after any change under `templates/` or `build.py`:
+After any change under `templates/` or `build.py` (or to `docs/book/`, `docs/emojis/`):
+0. Run `python3 -m unittest`: all tests pass.
 1. Run `python3 build.py` and check it prints the expected source snapshot and no warnings (it warns on stderr if standings and head-to-head player lists diverge).
 2. Re-run it and diff `docs/` output (e.g. `md5`) to confirm the build stayed idempotent.
 3. Open `docs/index.html` (and `docs/beta.html` if you touched anything it uses) in a browser to visually check the change; check `th.html` too if you touched any text. If you only changed beta-specific files (`beta.*` templates or `render_beta_*`), `docs/index.html` and `docs/th.html` should be byte-identical before and after — check their `md5`.
