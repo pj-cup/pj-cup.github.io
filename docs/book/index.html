@@ -21,6 +21,9 @@ header{display:flex;align-items:center;gap:14px;margin-bottom:clamp(16px,3vw,28p
 header img{width:52px;height:52px;flex:none;object-fit:contain}
 h1{font-size:clamp(26px,3.6vw,38px);line-height:1.05;margin:0;letter-spacing:-.01em}
 header p{margin:2px 0 0;color:var(--mute)}
+.nav{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 12px}
+.nav a{color:var(--mute);font-size:15px;font-weight:500}
+.nav a:hover{color:var(--ink)}
 .app{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(20px,3vw,40px);align-items:start}
 .steps{display:grid;gap:18px}
 .step{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px clamp(14px,2vw,22px)}
@@ -87,6 +90,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 </head>
 <body>
 <div class="wrap">
+  <nav class="nav"><a href="../">← Standings</a><a href="../emojis/">Emoji maker →</a></nav>
   <header>
     <img src="../logo.png" alt="">
     <div>
