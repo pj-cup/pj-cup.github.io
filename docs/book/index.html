@@ -151,6 +151,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   "use strict";
   var W = 1080, H = 1350;
   var FONT = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+  // logo is optional: without one, the tile and the card just skip the badge.
   // place: Google Calendar event location; map: Google Maps link, put in the event details (calUrl).
   var COURTS = [
     { key: "pj", name: "PJ Stadium", sub: "Outdoor hard court", banner: "img/pj_stadium_banner.jpg",
@@ -158,7 +159,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
       place: "สนามเทนนิสการรถไฟฯ รร.วิศวกรรมรถไฟ", map: "https://maps.app.goo.gl/MqQtN6MWiGnGBUK89" },
     { key: "ss", name: "Serve & Social", sub: "Indoor hard court", banner: "img/serve_and_social_banner.jpg",
       logo: "img/serve_and_social_logo.jpg", accent: "#b9532a", hi: "#f6d9b8", paper: "#fbf5ef",
-      place: "Serve & Social Bangkok Tennis Club", map: "https://maps.app.goo.gl/gNpTvNGNqLHkrDJo8" }
+      place: "Serve & Social Bangkok Tennis Club", map: "https://maps.app.goo.gl/gNpTvNGNqLHkrDJo8" },
+    { key: "tc", name: "Thana City Country Club", sub: "Outdoor clay court", banner: "img/thana_city_banner.jpg",
+      logo: "img/thana_city_logo.jpg", accent: "#1f5a3a", hi: "#ffd9a8", paper: "#f4f8f2",
+      place: "Thana City Country Club", map: "https://maps.app.goo.gl/1LrG8Ls6J9LUCt3YA" },
+    { key: "dpu", name: "D.P.U. Tennis Academy", sub: "Indoor hard court", banner: "img/dpu_banner.jpg",
+      accent: "#1766a6", hi: "#d9f27a", paper: "#f2f8fc",
+      place: "D.P.U.tennis academy and pickleball (Indoor)", map: "https://maps.app.goo.gl/PNP74kQ2xC2jojXP8" }
   ];
   // Same crew and order as LBL in ../emojis/index.html; keys match docs/emojis/<key>-<px>.png.
   var CREW = ["Bank", "Diew", "Zid", "Nine", "Fight", "Moo", "Arm", "Ohm", "Golf", "Prew", "Nat", "Aey", "Harry", "Matas"]
@@ -280,7 +287,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   function buildCourts() {
     $("courts").innerHTML = COURTS.map(function (c) {
       return '<button type="button" class="court" data-c="' + c.key + '"><img class="bn" src="' + c.banner + '" alt="">' +
-        '<img src="' + c.logo + '" alt=""><span>' + c.name + '<small>' + c.sub + '</small></span></button>';
+        (c.logo ? '<img src="' + c.logo + '" alt="">' : "") + '<span>' + c.name + '<small>' + c.sub + '</small></span></button>';
     }).join("");
     $("courts").addEventListener("click", function (e) {
       var b = e.target.closest(".court"); if (!b) return;
@@ -537,7 +544,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     var my = ++token, c = court();
     blob = null;
     var keys = S.m.map(function (p) { return p.k; });
-    busy = Promise.all([load(c.banner), load(c.logo)].concat(keys.map(function (k) { return load(emojiSrc(k, 256)); })))
+    busy = Promise.all([load(c.banner), c.logo ? load(c.logo) : null].concat(keys.map(function (k) { return load(emojiSrc(k, 256)); })))
       .then(function (r) {
         if (my !== token) return;
         var faces = {};

@@ -24,6 +24,9 @@ BOOK_ASSETS = [
     "pj_stadium_logo.png",
     "serve_and_social_banner.jpg",
     "serve_and_social_logo.jpg",
+    "thana_city_banner.jpg",
+    "thana_city_logo.jpg",
+    "dpu_banner.jpg",
 ]
 SNAPSHOT_RE = re.compile(r"^\d{8}\.csv$")
 
