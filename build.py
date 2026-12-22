@@ -137,6 +137,17 @@ TEXT = {
         "rank_point": "{date} #{rank}",
         "rank_chart_label": "Rank history for every player. Latest: {latest}",
         "rank_chart_hint": "Hover or tap a line to highlight it. Click to open the player card.",
+        "podium_perfect": "{name} has won all {n} matches",
+        "podium_leads": "{name} leads the league",
+        "podium_gap": "+{n} pts over {name}",
+        "podium_level": "Level on points with {name}",
+        "podium_games": "Games won–lost: {gf}–{ga}",
+        "race": "Title race",
+        "race_note_1": "1 player can still reach {name}'s current {pts} points.",
+        "race_note_n": "{n} players can still reach {name}'s current {pts} points.",
+        "race_now": "Points now",
+        "race_max": "Max if every remaining match is played and won",
+        "race_mark": "{name} now ({pts})",
     },
     "th": {
         "col_rank": "#", "col_name": "ผู้เล่น", "col_mp": "แข่ง", "col_w": "ชนะ", "col_d": "เสมอ",
@@ -218,6 +229,17 @@ TEXT = {
         "rank_point": "{date} อันดับ {rank}",
         "rank_chart_label": "ประวัติอันดับของผู้เล่นทุกคน ล่าสุด: {latest}",
         "rank_chart_hint": "ชี้หรือแตะเส้นเพื่อไฮไลต์ คลิกเพื่อเปิดการ์ดผู้เล่น",
+        "podium_perfect": "{name} ชนะครบทั้ง {n} นัด",
+        "podium_leads": "{name} นำเป็นจ่าฝูง",
+        "podium_gap": "นำ {name} อยู่ {n} แต้ม",
+        "podium_level": "แต้มเท่ากับ {name}",
+        "podium_games": "เกมได้–เสีย: {gf}–{ga}",
+        "race": "ลุ้นแชมป์",
+        "race_note_1": "ยังมี 1 คนที่ทำแต้มถึง {pts} แต้มปัจจุบันของ {name} ได้",
+        "race_note_n": "ยังมี {n} คนที่ทำแต้มถึง {pts} แต้มปัจจุบันของ {name} ได้",
+        "race_now": "แต้มตอนนี้",
+        "race_max": "สูงสุด ถ้าแข่งครบและชนะทุกนัดที่เหลือ",
+        "race_mark": "{name} ตอนนี้ ({pts})",
     },
 }
 
@@ -428,6 +450,121 @@ def render_league_progress(players, grid, lang):
     )
 
 
+def _court_svg():
+    """Decorative tennis court in perspective, seen from behind the near baseline."""
+    def pt(x, y):  # metres from the centre of the near baseline -> viewBox units
+        depth = y + 12.5
+        return f"{300 + 660 * x / depth:.1f} {6294 / depth - 103.5:.1f}"
+
+    def path(*points):
+        return "M" + "L".join(pt(x, y) for x, y in points)
+
+    length, net = 23.77, 11.885
+    dbl, sgl, service = 5.485, 4.115, 6.4
+    lines = [
+        path((-dbl, 0), (-dbl, length), (dbl, length), (dbl, 0)) + "Z",
+        path((-sgl, 0), (-sgl, length)), path((sgl, 0), (sgl, length)),
+        path((-sgl, net - service), (sgl, net - service)),
+        path((-sgl, net + service), (sgl, net + service)),
+        path((0, net - service), (0, net + service)),
+    ]
+    left, right = pt(-dbl - 0.9, net).split(), pt(dbl + 0.9, net).split()
+    top = float(left[1]) - 28
+    return (
+        '<svg class="pd-court" viewBox="0 0 600 400" preserveAspectRatio="none" '
+        'aria-hidden="true" focusable="false">'
+        f'<path class="pd-surface" d="{lines[0]}"/>'
+        f'<path class="pd-lines" d="{"".join(lines)}"/>'
+        f'<path class="pd-net" d="M{left[0]} {left[1]}V{top:.1f}H{right[0]}V{right[1]}Z"/>'
+        f'<path class="pd-tape" d="M{left[0]} {top:.1f}H{right[0]}"/>'
+        "</svg>"
+    )
+
+
+def render_podium(standings, lang):
+    """Hero: the first three standings rows on a podium. Display-only, CSV values verbatim."""
+    top = standings[:3]
+    pts = [to_int(row["pts"]) for row in top]
+    if len(top) < 3 or None in pts or pts[0] == 0:
+        return ""
+    leader, second = top[0], top[1]
+    name = leader["name"]
+    if to_int(leader["mp"]) == to_int(leader["w"]) and to_int(leader["mp"]) > 1:
+        headline = te(lang, "podium_perfect", name=name, n=leader["mp"])
+    else:
+        headline = te(lang, "podium_leads", name=name)
+    gap = pts[0] - pts[1]
+    gap_text = (
+        te(lang, "podium_gap", n=gap, name=second["name"]) if gap > 0
+        else te(lang, "podium_level", name=second["name"])
+    )
+    steps = "".join(
+        f'<li class="pd-{place}"><a class="player-link" href="#{player_slug(row["name"])}">'
+        f'{render_player_emoji(row["name"], 96, 128)}'
+        f'<span class="pd-name">{html.escape(row["name"])}</span>'
+        f'<span class="pd-step"><b class="pd-rank">{html.escape(row["rank"])}</b>'
+        f'<span class="pd-pts">{html.escape(row["pts"])} <small>{te(lang, "col_pts")}</small></span>'
+        f'<span class="pd-wdl">{html.escape("–".join((row["w"], row["d"], row["l"])))}'
+        f'<small>{te(lang, "wdl")}</small></span></span></a></li>'
+        for place, row in enumerate(top, 1)
+    )
+    return (
+        '  <section class="podium">\n'
+        f'    <div class="pd-text"><h2>{headline}</h2>'
+        f'<p>{gap_text}</p>'
+        f'<p>{te(lang, "podium_games", gf=leader["gf"], ga=leader["ga"])}</p></div>\n'
+        f'    <div class="pd-stage">{_court_svg()}<ol>{steps}</ol></div>\n'
+        "  </section>\n"
+    )
+
+
+def render_title_race(standings, player_data, lang):
+    """One bar per player: CSV points (solid) up to format_max_points() (faded).
+
+    The marker is the leader's current points; a player whose max is below it is
+    dimmed. Display-only, never feeds standings.
+    """
+    rows = []
+    for row in standings:
+        pts, most = to_int(row["pts"]), to_int(format_max_points(row, player_data[row["name"]][0]))
+        if pts is not None and most is not None:
+            rows.append((row["name"], pts, most))
+    if len(rows) < 2:
+        return ""
+    leader, lead, _ = max(rows, key=lambda r: r[1])
+    scale = max(most for _, _, most in rows)
+    if lead <= 0 or scale <= 0:
+        return ""
+
+    def pct(n):
+        return f"{max(n, 0) / scale * 100:.2f}%"
+
+    items = []
+    chasers = 0
+    for name, pts, most in rows:
+        out = most < lead
+        chasers += name != leader and not out
+        items.append(
+            ('<li class="out">' if out else "<li>") +
+            f'{render_player_link(name, emoji=True)}'
+            f'<span class="tr-track" aria-hidden="true"><i class="tr-max" style="width:{pct(most)}"></i>'
+            f'<i class="tr-now" style="width:{pct(pts)}"></i></span>'
+            f'<span class="tr-val" title="{te(lang, "max_possible", n=most)}"><b>{pts}</b> → {most}</span></li>'
+        )
+    key = "race_note_1" if chasers == 1 else "race_note_n"
+    return (
+        '  <section class="title-race">\n'
+        f'    <h2>{te(lang, "race")}</h2>\n'
+        f'    <p class="standings-note">{te(lang, key, n=chasers, name=leader, pts=lead)}</p>\n'
+        f'    <ol style="--lead:{pct(lead)}">{"".join(items)}</ol>\n'
+        '    <p class="h2h-legend">'
+        f'<span class="lg-item"><i class="lg-sw tr-now"></i>{te(lang, "race_now")}</span>'
+        f'<span class="lg-item"><i class="lg-sw tr-max"></i>{te(lang, "race_max")}</span>'
+        f'<span class="lg-item"><i class="tr-mark"></i>{te(lang, "race_mark", name=leader, pts=lead)}</span></p>\n'
+        "  </section>\n"
+    )
+
+
 def render_rank_move(delta, prev_label, lang):
     places = t(lang, "places_1" if abs(delta) == 1 else "places_n", n=abs(delta))
     if delta > 0:
@@ -468,7 +605,7 @@ def render_standings_table(standings, player_data, lang, moves=None, prev_label=
         for key, numeric in STANDINGS_COLUMNS:
             value = html.escape(values[key])
             if key == "name":
-                value = render_player_link(row_data["name"], emoji=True)
+                value = render_player_link(row_data["name"], emoji=True, size=36)
             if key == "rank" and moves and row_data["name"] in moves:
                 value += " " + render_rank_move(moves[row_data["name"]], prev_label, lang)
             cells.append(f'<td class="{col_class(key, numeric)}">{value}</td>')
@@ -639,7 +776,7 @@ def lang_head(lang, page):
 def render_page(
     lang, standings_html, rules_html, h2h_html, source_path, snapshot_date,
     player_cards="", compare="", league_progress_html="", latest_results="", rank_chart="",
-    match_dialog="",
+    match_dialog="", podium="", title_race="",
 ):
     template = Template((TEMPLATE_DIR / "index.html.tmpl").read_text(encoding="utf-8"))
     title = SITE_TITLE
@@ -665,6 +802,8 @@ def render_page(
         league_progress=league_progress_html,
         latest_results=latest_results,
         rank_chart=rank_chart,
+        podium=podium,
+        title_race=title_race,
         standings_table=standings_html,
         rules_section=rules_html,
         h2h_table=h2h_html,
@@ -730,8 +869,8 @@ def render_player_emoji(name, size, src_px):
     )
 
 
-def render_player_link(name, emoji=False):
-    img = render_player_emoji(name, 22, 64) if emoji else ""
+def render_player_link(name, emoji=False, size=28):
+    img = render_player_emoji(name, size, 64) if emoji else ""
     if img:
         return (
             f'<a class="player-link with-emoji" href="#{player_slug(name)}">'
@@ -1386,6 +1525,8 @@ def main():
             ) if SHOW_LATEST_RESULTS else "",
             render_rank_history_section(history, history_labels, standings, lang) if SHOW_RANK_CHART else "",
             render_match_dialog(lang),
+            render_podium(standings, lang),
+            render_title_race(standings, player_data, lang),
         )
 
         (DOCS_DIR / pages["index"]).write_text(page_html, encoding="utf-8")
