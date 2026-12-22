@@ -27,7 +27,8 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-
 .top{top:0;padding-top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;gap:8px}
 .top>*{pointer-events:auto}
 .pill{display:grid;place-items:center;min-height:44px;min-width:44px;border-radius:22px;background:rgba(11,26,58,.72);color:#fff;text-decoration:none;font-weight:600;font-size:15px}
-a.pill{padding:0 16px;margin-right:auto}
+a.pill{padding:0 16px;margin-right:auto;white-space:nowrap}
+.pill[hidden]{display:none}
 .pill svg{width:20px;height:20px;fill:currentColor;display:block}
 .song{position:relative;cursor:pointer}
 .song.on{background:var(--ball);color:var(--navy)}
@@ -50,6 +51,7 @@ h1{font-size:clamp(30px,8vw,48px);line-height:1;font-weight:800;letter-spacing:-
   .bottom{display:flex;justify-content:space-between;align-items:end}
   .cap{text-align:left}.who{justify-content:flex-start;margin-top:4px}.tabs{width:min(50%,400px)}h1{font-size:28px}
 }
+@media (max-width:379px){.top{gap:4px;padding-left:10px;padding-right:10px}a.pill{padding:0 10px}}
 @media (prefers-reduced-motion:reduce){.msg{transition:none}}
 </style>
 </head>
@@ -60,6 +62,7 @@ h1{font-size:clamp(30px,8vw,48px);line-height:1;font-weight:800;letter-spacing:-
   <label class="pill song" id="song" title="Choose a song"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3l11-2v13a3 2.6 0 1 1-2-2.45V5.3L9 6.6V16a3 2.6 0 1 1-2-2.45z"/></svg><select id="songs" aria-label="Song"></select></label>
   <button class="pill" id="light" type="button"></button>
   <button class="pill" id="play" type="button"></button>
+  <button class="pill" id="full" type="button" hidden></button>
 </div>
 <div class="bottom">
   <div class="cap"><h1 id="title"></h1><div class="who" id="who"></div></div>
@@ -547,17 +550,25 @@ const SCENES = [
 /* ---------- controls ---------- */
 const ICON = {
   play: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5v15l12-7.5z"/></svg>', pause: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 3h4v14H4zM12 3h4v14h-4z"/></svg>',
-  sun: '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="4"/><path d="M9 0h2v4H9zM9 16h2v4H9zM0 9h4v2H0zM16 9h4v2h-4z"/></svg>', moon: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 1a9 9 0 1 0 11 11A8 8 0 0 1 8 1z"/></svg>'
+  sun: '<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="4"/><path d="M9 0h2v4H9zM9 16h2v4H9zM0 9h4v2H0zM16 9h4v2h-4z"/></svg>', moon: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 1a9 9 0 1 0 11 11A8 8 0 0 1 8 1z"/></svg>',
+  expand: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 2h6v2.5H4.5V8H2zM12 2h6v6h-2.5V4.5H12zM2 12h2.5v3.5H8V18H2zM15.5 12H18v6h-6v-2.5h3.5z"/></svg>', shrink: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 2H8v6H2V5.5h3.5zM12 2h2.5v3.5H18V8h-6zM2 12h6v6H5.5v-3.5H2zM12 12h6v2.5h-3.5V18H12z"/></svg>'
 };
+// Full screen is asked for on <html>, not the canvas, so the controls stay on top. webkit* is for older Safari.
+const root = document.documentElement, goFull = root.requestFullscreen || root.webkitRequestFullscreen, exitFull = document.exitFullscreen || document.webkitExitFullscreen;
+const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let playing = !still, tour = !still;                  // tour = move on to the next scene by itself
 const off = { theta: 0, phi: 0, zoom: 1 };             // what the visitor added by dragging and pinching
 function buttons() {
   const set = (id, icon, label) => { $(id).innerHTML = ICON[icon]; $(id).setAttribute("aria-label", label); $(id).title = label; };
   set("play", playing ? "pause" : "play", playing ? "Pause" : "Play"); set("light", nightOn ? "sun" : "moon", nightOn ? "Day" : "Night");
+  set("full", isFull() ? "shrink" : "expand", isFull() ? "Exit full screen" : "Full screen");
 }
 $("play").onclick = () => { playing = !playing; if (playing) tour = true; buttons(); };
 $("light").onclick = () => { nightOn = !nightOn; if (still) night = +nightOn; buttons(); };
+$("full").hidden = !(goFull && (document.fullscreenEnabled || document.webkitFullscreenEnabled));   // e.g. many iPhones
+$("full").onclick = () => { (isFull() ? exitFull.call(document) : goFull.call(root))?.catch(() => {}); };
+for (const e of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(e, buttons);   // Esc and Back leave too
 $("songs").innerHTML = '<option value="">Music off</option>' + Object.entries(SONGS).map(([k, s]) => `<option value="${k}">${s.name}</option>`).join("");
 $("songs").value = "";                                 // browsers may restore the old choice on reload
 $("songs").onchange = e => { music.choose(e.target.value); $("song").classList.toggle("on", music.on); };
