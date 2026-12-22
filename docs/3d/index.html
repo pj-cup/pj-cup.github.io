@@ -29,6 +29,10 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;-webkit-tap-highlight-
 .pill{display:grid;place-items:center;min-height:44px;min-width:44px;border-radius:22px;background:rgba(11,26,58,.72);color:#fff;text-decoration:none;font-weight:600;font-size:15px}
 a.pill{padding:0 16px;margin-right:auto}
 .pill svg{width:20px;height:20px;fill:currentColor;display:block}
+.song{position:relative;cursor:pointer}
+.song.on{background:var(--ball);color:var(--navy)}
+.song:focus-within{outline:3px solid var(--ball);outline-offset:2px}
+.song select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font:inherit;font-size:16px;color:#fff;background:var(--navy);cursor:pointer}
 .bottom{bottom:0;padding-bottom:max(14px,env(safe-area-inset-bottom));display:grid;gap:12px;justify-items:center}
 .cap{text-align:center;text-shadow:0 1px 10px rgba(11,26,58,.75),0 0 2px rgba(11,26,58,.6)}
 h1{font-size:clamp(30px,8vw,48px);line-height:1;font-weight:800;letter-spacing:-.02em}
@@ -53,6 +57,7 @@ h1{font-size:clamp(30px,8vw,48px);line-height:1;font-weight:800;letter-spacing:-
 <canvas id="c" tabindex="0" role="img" aria-label="3D tennis court with the PJ Cup crew. Drag to look around."></canvas>
 <div class="top">
   <a class="pill" href="../">← Standings</a>
+  <label class="pill song" id="song" title="Choose a song"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 3l11-2v13a3 2.6 0 1 1-2-2.45V5.3L9 6.6V16a3 2.6 0 1 1-2-2.45z"/></svg><select id="songs" aria-label="Song"></select></label>
   <button class="pill" id="light" type="button"></button>
   <button class="pill" id="play" type="button"></button>
 </div>
@@ -392,6 +397,77 @@ function serveBall(t) {
   return p;
 }
 
+/* ---------- music ---------- */
+// Traditional public-domain tunes, synthesised with Web Audio (no audio files).
+// Notes are "pitch:beats" on a half-beat grid, chords "name:beats". Both lists start with the pickup beat and loop.
+const SONGS = {
+  xmas: { name: "🎄 Merry Xmas", bpm: 138, bar: 3, sleigh: true,          // We Wish You a Merry Christmas
+    notes: `D4:1 G4:1 G4:.5 A4:.5 G4:.5 F#4:.5 E4:1 E4:1 E4:1 A4:1 A4:.5 B4:.5 A4:.5 G4:.5 F#4:1 D4:1 D4:1
+      B4:1 B4:.5 C5:.5 B4:.5 A4:.5 G4:1 E4:1 D4:.5 D4:.5 E4:1 A4:1 F#4:1 G4:2
+      D4:1 G4:1 G4:1 G4:1 F#4:2 F#4:1 G4:1 F#4:1 E4:1 D4:2 A4:1 B4:1 A4:1 G4:1 D5:1 D4:1 D4:.5 D4:.5 E4:1 A4:1 F#4:1 G4:2`,
+    chords: "D:1 G:3 C:3 A:3 D:3 B:3 Em:3 Am:2 D:1 G:2 D:1 G:3 D:3 A:3 D:3 G:3 G:3 Am:2 D:1 G:2" },
+  newyear: { name: "🎆 Happy New Year", bpm: 112, bar: 4,                 // Auld Lang Syne
+    notes: `C4:1 F4:1.5 F4:.5 F4:1 A4:1 G4:1.5 F4:.5 G4:1 A4:1 F4:1.5 F4:.5 A4:1 C5:1 D5:3
+      D5:1 C5:1.5 A4:.5 A4:1 F4:1 G4:1.5 F4:.5 G4:1 A4:1 F4:1.5 D4:.5 D4:1 C4:1 F4:3
+      D5:1 C5:1.5 A4:.5 A4:1 F4:1 G4:1.5 F4:.5 G4:1 D5:1 C5:1.5 A4:.5 A4:1 C5:1 D5:3
+      F5:1 C5:1.5 A4:.5 A4:1 F4:1 G4:1.5 F4:.5 G4:1 A4:1 F4:1.5 D4:.5 D4:1 C4:1 F4:3`,
+    chords: "C:1 F:4 C:4 F:4 Bb:4 F:4 C:4 Bb:2 C:2 F:4 F:4 C:4 F:4 Bb:4 F:4 C:4 Bb:2 C:2 F:3" }
+};
+const music = (() => {
+  const semi = s => ({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 })[s[0]] + (s[1] === "#" ? 1 : s[1] === "b" ? -1 : 0);
+  const grid = str => { const out = []; let n = 0; for (const w of str.trim().split(/\s+/)) { const [k, d] = w.split(":"); out[n] = [k, +d]; n += d * 2; } out.length = n; return out; };
+  let ctx = null, noise, out = null, song = null, timer = 0, n = 0, next = 0, t0 = 0, spb = 1, chord = null;
+  function tone(type, midi, t, d, g) {
+    const o = ctx.createOscillator(), a = ctx.createGain(); o.type = type; o.frequency.value = 440 * 2 ** ((midi - 69) / 12);
+    a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + .006); a.gain.exponentialRampToValueAtTime(.001, t + d);
+    o.connect(a).connect(out); o.start(t); o.stop(t + d + .02);
+  }
+  function shake(t, g) {
+    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), a = ctx.createGain(); s.buffer = noise; f.type = "highpass"; f.frequency.value = 7500;
+    a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(.001, t + .09); s.connect(f).connect(a).connect(out); s.start(t); s.stop(t + .1);
+  }
+  function play(i, t) {
+    const s = i % song.mel.length, note = song.mel[s], beat = (s / 2 - 1 + song.bar) % song.bar;   // beat 0 = downbeat, after the pickup
+    if (song.chd[s]) chord = song.chd[s][0];
+    if (note) {                                                                                 // bell: fundamental plus two quick overtones
+      const m = 12 * (+note[0].at(-1) + 1) + semi(note[0]) + 12, d = note[1] * spb;
+      tone("sine", m, t, d + .5, .3); tone("sine", m + 12, t, d * .6 + .15, .1); tone("sine", m + 28, t, .12, .05); tone("triangle", m - 12, t, d + .1, .16);
+    }
+    if (song.sleigh) shake(t, beat % 1 ? .07 : .16);
+    if (beat % 1) return;
+    const root = semi(chord);
+    if (beat === 0 || beat === 2 && song.bar === 4 || song.chd[s]) tone("triangle", 36 + (root + 8) % 12 + 4, t, spb * 1.6, .4);
+    if (beat) for (const k of [0, chord.endsWith("m") ? 3 : 4, 7]) tone("triangle", 55 + (root + k + 5) % 12, t, spb * .9, .07);
+  }
+  function tick() {
+    if (ctx.state !== "running") return;
+    for (; next < ctx.currentTime + .25; n++, next += spb / 2) if (next >= ctx.currentTime) play(n, next);   // drop notes missed during a stall
+  }
+  function unlock() {                          // browsers only let sound start from a tap
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+      ctx = new AC(); noise = ctx.createBuffer(1, ctx.sampleRate / 4, ctx.sampleRate);
+      const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (ctx.state !== "running" && !document.hidden) ctx.resume().catch(() => {});
+    return true;
+  }
+  return {
+    unlock,
+    get on() { return !!song; },
+    choose(key) {
+      if (out) { const old = out, t = ctx.currentTime; old.gain.setTargetAtTime(0, t, .06); setTimeout(() => old.disconnect(), 500); }
+      clearInterval(timer); out = song = null;
+      const s = SONGS[key]; if (!s || !unlock()) return;
+      s.mel ||= grid(s.notes); s.chd ||= grid(s.chords);
+      out = ctx.createGain(); out.gain.value = .5; out.connect(ctx.destination);
+      song = s; spb = 60 / s.bpm; n = 0; next = t0 = ctx.currentTime + .1; timer = setInterval(tick, 50); tick();
+    },
+    beat() { return song && ctx.state === "running" ? Math.max(0, ctx.currentTime - (ctx.outputLatency || 0) - t0) / spb : null; },
+    hide(h) { if (ctx && song) h ? ctx.suspend() : unlock(); }
+  };
+})();
+
 const BEAT = 60 / 112, LEAP = CHEER.map((v, n) => n ? v : .75);
 const MOVES = [
   (b, i) => { const s = sin(b * PI), h = Math.abs(sin(b * PI)); return P({ y: -.09 + h * .07, roll: s * .16, rx: -.9 - s * .5, lx: -.9 + s * .5, re: -1.3, le: -1.3, rz: -.35, lz: .35, hr: -clamp(s) * .8, kr: clamp(s) * 1.1, hl: -clamp(-s) * .8, kl: clamp(-s) * 1.1 }); },
@@ -458,7 +534,7 @@ const SCENES = [
   { id: "crew", name: "Crew", len: 18,
     start() { cast = players; return "<span>Tap a player to make them jump</span>"; },
     frame() {
-      const b = Math.max(0, sceneT - MOVE) / BEAT, m = Math.floor(b / 8) % 4, into = smooth((b % 8) * 2);
+      const b = music.beat() ?? Math.max(0, sceneT - MOVE) / BEAT, m = Math.floor(b / 8) % 4, into = smooth((b % 8) * 2);
       players.forEach((p, i) => {
         const [x, z, col] = spots[i % spots.length], pose = mixP(MOVES[(m + 3) % 4](b, i, col), MOVES[m](b, i, col), into);
         const spin = m === 3 ? smooth((b % 8 % 4 - 2) / 1.6) * PI * 2 * (b % 8 % 4 > 2 ? 1 : 0) : 0;
@@ -482,6 +558,12 @@ function buttons() {
 }
 $("play").onclick = () => { playing = !playing; if (playing) tour = true; buttons(); };
 $("light").onclick = () => { nightOn = !nightOn; if (still) night = +nightOn; buttons(); };
+$("songs").innerHTML = '<option value="">Music off</option>' + Object.entries(SONGS).map(([k, s]) => `<option value="${k}">${s.name}</option>`).join("");
+$("songs").value = "";                                 // browsers may restore the old choice on reload
+$("songs").onchange = e => { music.choose(e.target.value); $("song").classList.toggle("on", music.on); };
+$("songs").addEventListener("click", music.unlock);    // iOS doesn't count picking an option as a tap
+for (const e of ["pointerup", "keydown"]) addEventListener(e, () => { if (music.on) music.unlock(); }, true);
+document.addEventListener("visibilitychange", () => music.hide(document.hidden));
 function setScene(i) {
   cur = i; sceneT = 0; round++; Object.assign(off, { theta: 0, phi: 0, zoom: 1 });
   players.forEach(p => p.from.copy(p.pos));
