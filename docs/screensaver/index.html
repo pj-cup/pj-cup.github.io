@@ -27,7 +27,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .cap.right{text-align:right}
 .cap b{font-size:1.75em;line-height:1.1;font-weight:800;letter-spacing:-.015em}
 body.awake .cap{opacity:0;transition-duration:.25s}
-.ui{position:fixed;left:0;right:0;bottom:0;padding:20px max(20px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));
+.ui{position:fixed;z-index:1;left:0;right:0;bottom:0;padding:20px max(20px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));
   display:flex;flex-wrap:wrap;gap:10px;justify-content:center;opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s}
 body.awake .ui{opacity:1;visibility:visible}
 button,.btn{font:inherit;font-weight:650;color:#fff;border:0;cursor:pointer;min-height:48px;padding:0 20px;border-radius:24px;background:rgba(9,17,46,.82);text-decoration:none;display:inline-flex;align-items:center;-webkit-tap-highlight-color:transparent}
@@ -37,6 +37,16 @@ button,.btn{font:inherit;font-weight:650;color:#fff;border:0;cursor:pointer;min-
 #start:hover{background:#e2ee4b}
 [hidden]{display:none!important}
 .brk{flex-basis:100%;height:0;order:-1}
+#tvnote{position:fixed;inset:0;display:grid;place-content:center;gap:8px;padding:24px 24px 120px;text-align:center;background:rgba(7,13,36,.86);pointer-events:none}
+#tvnote b{font-size:clamp(28px,5vw,52px);line-height:1.1;font-weight:800;letter-spacing:-.015em}
+#help{margin:auto;width:min(94vw,480px);max-height:92vh;overflow:auto;padding:24px;border:0;border-radius:24px;background:#101a42;color:#fff;cursor:default;user-select:text;-webkit-user-select:text}
+#help::backdrop{background:rgba(7,13,36,.7)}
+#help h2{font-size:24px;line-height:1.2;margin-bottom:12px}
+#help h3{font-size:17px;margin:20px 0 6px}
+#help ol{padding-left:22px;display:grid;gap:6px}
+#help p+p,#help ol+p{margin-top:8px}
+#help a{color:var(--ball)}
+#help button{margin-top:22px;width:100%;justify-content:center;background:var(--ball);color:#0b1a3a}
 .msg{position:fixed;inset:0;display:grid;place-items:center;padding:32px;text-align:center;font-weight:600;background:var(--night);z-index:2}
 .msg a{color:var(--ball)}
 </style>
@@ -51,8 +61,41 @@ button,.btn{font:inherit;font-weight:650;color:#fff;border:0;cursor:pointer;min-
   <button id="mute" type="button">Music: on</button>
   <button id="song" type="button">Next song</button>
   <button id="next" type="button">Next scene</button>
+  <button id="tv" type="button">Cast to TV</button>
   <button id="full" type="button" hidden>Full screen</button>
 </div>
+<div id="tvnote" role="status" hidden><b>Playing on your TV</b><span id="tvsong"></span><span>Keep this computer on and Chrome open. You can switch to other tabs.</span></div>
+<dialog id="help" aria-labelledby="helpT">
+  <h2 id="helpT">Show it on your Google TV</h2>
+  <p id="helpWhy" hidden></p>
+  <div data-for="phone">
+    <h3>From this phone</h3>
+    <ol>
+      <li>Connect the phone and the TV to the same Wi-Fi.</li>
+      <li>Open the <a href="https://play.google.com/store/apps/details?id=com.google.android.apps.chromecast.app" target="_blank" rel="noopener">Google Home app</a>, then touch and hold your TV.</li>
+      <li>Tap <b>Cast</b>, then <b>Cast screen</b>.</li>
+      <li>Come back here, tap <b>Start full screen with music</b> and turn the phone sideways.</li>
+    </ol>
+    <p>The TV mirrors the phone, so the phone has to stay on.</p>
+    <h3>From a computer</h3>
+    <p>Open this page in Chrome and click <b>Cast to TV</b>. This is better for a long run.</p>
+  </div>
+  <div data-for="ios">
+    <h3>From a computer</h3>
+    <p>iPhones and iPads can't cast this page to Google TV. Open it in Chrome on a computer and click <b>Cast to TV</b>.</p>
+  </div>
+  <div data-for="desktop">
+    <h3>From this computer</h3>
+    <ol>
+      <li>Open this page in Chrome, on the same Wi-Fi as the TV.</li>
+      <li>In Chrome's <b>⋮</b> menu, choose <b>Cast, save, and share</b>, then <b>Cast</b>.</li>
+      <li>Pick your TV, then click <b>Start full screen with music</b>.</li>
+    </ol>
+  </div>
+  <h3>On the TV itself</h3>
+  <p>If your TV has a web browser app, open <b style="white-space:nowrap">pj-cup.github.io/screensaver</b> and press OK on the remote.</p>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
 <div class="msg" id="msg"><p>Hanging the lights…</p></div>
 <noscript><style>#msg{display:none}</style><p class="msg">This page needs JavaScript to draw the 3D scenes.</p></noscript>
 <script>
@@ -905,7 +948,7 @@ function loop(now) {
   const raw = (now - last) / 1000, dt = clamp(raw, 0, .05); last = now;
   // Slow TVs first get fewer pixels, then no shadows, rather than a choppy picture.
   if (raw < .5 && playing) { slow += raw; if (++frames === 120) { if (slow / 120 > .03) { if (quality > .5) { quality *= .82; resize(); } else if (sun.castShadow) sun.castShadow = false; } slow = frames = 0; } }
-  if (awakeT > 0 && (awakeT -= raw) <= 0) document.body.classList.remove("awake");
+  if (awakeT > 0 && !cast && !$("help").open && (awakeT -= raw) <= 0) document.body.classList.remove("awake");
   $("cap").classList.toggle("on", (capT -= dt) > 0 && sceneT > .8 && !leaving);
   if (playing) {
     if (midnight() ? cur.id !== "newyear" : sceneT > cur.len) go(midnight() ? SCENES.find(s => s.id === "newyear") : nextScene());
@@ -913,28 +956,32 @@ function loop(now) {
     step(dt);
   }
   $("veil").style.opacity = leaving ? smooth(leaving.t / .8) : 1 - smooth(sceneT / 1.1);
-  draw();
+  if (!cast) draw();                                      // the TV copy does the drawing
 }
 
 /* ---------- controls ---------- */
 const root = document.documentElement, goFull = root.requestFullscreen || root.webkitRequestFullscreen, exitFull = document.exitFullscreen || document.webkitExitFullscreen;
 const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
 const canFull = !!goFull && !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+// Casting: `cast` is the open connection on the computer, `onTV` is true for the copy of this page that the TV shows.
+let cast = null, tv = {}, noSound = 0, wasMuted = false; const onTV = !!navigator.presentation?.receiver;
 let awakeT = 25, lock = null, started = false;
-const awake = (s = 3.5) => { awakeT = Math.max(awakeT, s); document.body.classList.add("awake"); };
-const setFull = on => { if (canFull && on !== isFull()) (on ? goFull.call(root) : exitFull.call(document))?.catch?.(() => {}); };
+const awake = (s = 3.5) => { if (onTV) return; awakeT = Math.max(awakeT, s); document.body.classList.add("awake"); };
+const setFull = on => { if (canFull && !(on && cast) && on !== isFull()) (on ? goFull.call(root) : exitFull.call(document))?.catch?.(() => {}); };
 // Ask the system not to dim or sleep. The lock is lost whenever the tab is hidden, so take it again on return.
 async function stayOn() { try { if (!lock && !document.hidden) { lock = await navigator.wakeLock.request("screen"); lock.addEventListener("release", () => { lock = null; }); } } catch { lock = null; } }
 function labels() {
   $("mute").textContent = music.muted ? "Music: off" : "Music: on"; $("full").textContent = isFull() ? "Exit full screen" : "Full screen";
-  $("start").hidden = $("brk").hidden = started; $("full").hidden = !started || !canFull;
+  $("start").hidden = $("brk").hidden = started || !!cast; $("full").hidden = !started || !canFull || !!cast;
+  $("tv").textContent = cast ? "Stop casting" : "Cast to TV"; $("tvnote").hidden = !cast;
+  if (cast) { $("mute").textContent = tv.muted ? "Music: off" : "Music: on"; $("tvsong").textContent = tv.song ? "♪ " + tv.song + (music.muted ? "" : " (sound from this computer)") : ""; }
 }
 if (!canFull) $("start").textContent = "Start with music";
-const begin = () => { started = true; playing = true; stayOn(); labels(); };
+const begin = () => { if (cast) return; started = true; playing = true; stayOn(); labels(); };
 $("start").onclick = e => { begin(); setFull(true); e.currentTarget.blur(); awakeT = .6; };
-$("mute").onclick = () => { music.muted = !music.muted; labels(); };
-$("song").onclick = () => { music.skip(); labels(); };
-$("next").onclick = () => { playing = true; go(nextScene()); };
+$("mute").onclick = () => { if (tell("mute")) return; music.muted = !music.muted; labels(); };
+$("song").onclick = () => { if (tell("song")) { if (!music.muted) music.skip(); return; } music.skip(); labels(); };
+$("next").onclick = () => { if (tell("next")) return; playing = true; go(nextScene()); };
 $("full").onclick = () => setFull(!isFull());
 for (const e of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(e, labels);
 let mx = -1, my = -1;
@@ -943,21 +990,65 @@ addEventListener("pointerdown", () => awake());
 for (const e of ["pointerup", "keydown"]) addEventListener(e, () => { music.wake(); stayOn(); }, true);
 canvas.addEventListener("dblclick", () => { begin(); setFull(!isFull()); });
 addEventListener("keydown", e => {
-  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  if ($("help").open || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
   const act = { f: "full", m: "mute", n: "song", s: "next" }[e.key.toLowerCase()];
-  if (act) { if (act === "full") begin(); $(act).click(); } else if (e.key !== "Escape") awake(6);
+  if (act) { if (act === "full") { if (cast) return; begin(); } $(act).click(); } else if (e.key !== "Escape") awake(6);
   if (!started && (e.key === "Enter" || e.key === " ") && document.activeElement === document.body) { e.preventDefault(); $("start").click(); }
 });
 document.addEventListener("visibilitychange", () => { if (document.hidden) music.pause(); else { music.wake(); stayOn(); } });
 $("ui").addEventListener("focusin", () => awake(6));
 
+/* ---------- Google TV ---------- */
+// Chrome on a computer can show any https page on a Google Cast device (Presentation API): it draws a second copy of this
+// page in the background and streams it, so this tab pauses and becomes the remote. Phones can't do that without a
+// registered Cast app, so there the button explains how to mirror the screen.
+const ua = navigator.userAgent, device = /Android/.test(ua) ? "phone" : /iPhone|iPad/.test(ua) || /Mac/.test(ua) && navigator.maxTouchPoints > 1 ? "ios" : "desktop";
+function tell(cmd) { if (!cast) return false; try { cast.send(cmd); } catch { ended(); } return true; }
+function help(why) {
+  for (const e of document.querySelectorAll("#help [data-for]")) e.hidden = e.dataset.for !== device;
+  $("helpWhy").textContent = why || ""; $("helpWhy").hidden = !why; if (!$("help").open) $("help").showModal();
+}
+function ended() {
+  if (!cast) return; cast = null; playing = true; last = performance.now(); music.muted = wasMuted; labels(); awake(8);
+}
+function casting(c) {
+  cast = c; tv = {}; noSound = 0; wasMuted = music.muted; music.muted = true; playing = false; setFull(false); stayOn(); labels(); awake();
+  c.onclose = c.onterminate = () => { if (cast === c) ended(); };
+  c.onmessage = e => {                                   // the TV copy reports once a second
+    if (cast !== c) return; try { tv = JSON.parse(e.data); } catch { return; }
+    noSound = tv.sound || tv.muted ? 0 : noSound + 1;
+    if (noSound >= 4 && music.muted) music.muted = false;  // Chrome blocked its sound: play the music here instead
+    else if (tv.muted && !music.muted) music.muted = true;
+    if (!music.muted) tv.song = music.name; labels();
+  };
+}
+let asking = false;
+$("tv").onclick = async () => {
+  if (cast) { const c = cast; ended(); try { c.terminate(); } catch {} return; }
+  if (device !== "desktop" || !window.PresentationRequest) return help(device === "desktop" ? "This browser can't cast. Use Chrome or Edge." : "");
+  if (asking) return; asking = true;
+  try { casting(await new PresentationRequest([location.origin + location.pathname]).start()); }
+  catch (e) { if (e.name !== "NotAllowedError" && e.name !== "AbortError") help(e.name === "NotFoundError" ? "No TV found. Check that it's on and on the same Wi-Fi as this computer." : "Chrome couldn't start casting."); }
+  finally { asking = false; }
+};
+if (onTV) {
+  started = true; $("ui").hidden = true; document.body.classList.remove("awake");
+  const obey = { mute: () => { music.muted = !music.muted; }, song: () => music.skip(), next: () => go(nextScene()) };
+  const join = c => {
+    c.onmessage = e => obey[e.data]?.();
+    const id = setInterval(() => { if (c.state === "connected") c.send(JSON.stringify({ song: music.name, sound: !!music.name, muted: music.muted })); else if (c.state === "terminated" || c.state === "closed") clearInterval(id); }, 1000);
+  };
+  navigator.presentation.receiver.connectionList.then(l => { l.connections.forEach(join); l.onconnectionavailable = e => join(e.connection); });
+}
+
 /* ---------- start ---------- */
 await Promise.all([...players.map((p, i) => p.load().then(im => addBauble(p, i, im))), ...COURTS.map(loadCourt)]);
 const linked = SCENES.find(s => "#" + s.id === location.hash);
 resize(); setScene(linked || nextScene()); order = order.filter(s => s !== cur); setYear(newYear().year); setCount(" ");
-if (still) for (let i = 0; i < 90; i++) step(.1);           // reduced motion: hold a settled picture until Start is pressed
+if (onTV) playing = true;
+if (still && !onTV) for (let i = 0; i < 90; i++) step(.1);           // reduced motion: hold a settled picture until Start is pressed
 else step(.001);
-labels(); draw(); $("msg").hidden = true; $("start").focus({ preventScroll: true }); awakeT = 25; music.wake(); stayOn();
+labels(); draw(); $("msg").hidden = true; $("start").focus({ preventScroll: true }); awakeT = onTV ? 0 : 25; music.wake(); stayOn();
 // For testing: saver.setScene(saver.SCENES[n]), then saver.step(seconds) and saver.draw().
 window.saver = { setScene, SCENES, step, draw, SONGS, renderer, stop() { playing = false; } };
 requestAnimationFrame(t => { last = t; loop(t); });
