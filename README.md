@@ -34,6 +34,10 @@ The court banners and logos come from `assets/` and are copied to `docs/book/img
 
 `docs/3d/index.html` is a hand-written page that shows the crew in 3D: a rally, a slow-motion serve, the podium (top 3 from the current standings) and a crew dance. It works on phones: drag to look around, pinch to zoom, tap a player to make them jump. The ♪ button plays a song: Merry Xmas (*We Wish You a Merry Christmas*) or Happy New Year (*Auld Lang Syne*). It uses a bundled copy of three.js (`docs/3d/three.module.min.js`). To view it locally, run `python3 -m http.server -d docs` and open `http://localhost:8000/3d/`.
 
+## Retro tennis game
+
+`docs/game/index.html` is a hand-written 8-bit style tennis game: pick a crew member, then beat five opponents on the four courts. It works with a keyboard (arrows, Z to hit, X to lob), gamepads or touch, and two players can share a keyboard. To play it locally, run `python3 -m http.server -d docs` and open `http://localhost:8000/game/`.
+
 ## Verify
 
 Check that a snapshot's match results and standings are consistent with each other before publishing:
