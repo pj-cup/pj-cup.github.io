@@ -314,7 +314,8 @@ const RACKETS = [
   { brand: "WILSON", name: "BLADE 98 V10", src: "WB9810", tw: [8, 8.4, 8.3], iso: 2, paint: (x, y, part, small) => part === 2 ? "#37704f" : part ? (!small && x < 0 && y > 66 && y < 82 && y % 5 < 3 ? "#a9f0c4" : "#1a9360") : !small && x > 0 && y > 55 && y < 59 ? "#ff5a3c" : y < 15 ? "#6aac90" : "#108252" },
   { brand: "HEAD", name: "SPEED MP", src: "HSPMP6", tw: [8, 8.3, 8], iso: 2, paint: (x, y, part) => part === 2 ? WHITE : part ? (y > 89 - x * .5 ? WHITE : "#3a3a44") : x > 0 && y > 5 && y < 38 ? "#f6f7fa" : "#32323b" },
   { brand: "YONEX", name: "VCORE 100", src: "VC108G", tw: [9.1, 8.9, 7.6], iso: 2.4, paint: (x, y, part, small) => part === 2 ? WHITE : part ? "#b81b33" : !small && x < 0 && y > 20 && y < 46 && y % 6 < 4 ? "#f6dda6" : !small && abs(x) < 9 && y > 60 ? "#58c9bd" : "#d4203c" },
-  { brand: "WILSON", name: "RF 01", src: "WRF1R", tw: [7.9, 7.9, 8], iso: 2, paint: (x, y, part) => part === 2 ? "#c26641" : part ? "#24231f" : y < 14 ? "#5f706b" : y < 26 ? "#404947" : "#2b2a28" }
+  { brand: "WILSON", name: "RF 01", src: "WRF1R", tw: [7.9, 7.9, 8], iso: 2, paint: (x, y, part) => part === 2 ? "#c26641" : part ? "#24231f" : y < 14 ? "#5f706b" : y < 26 ? "#404947" : "#2b2a28" },
+  { brand: "HEAD", name: "GRAVITY MP", src: "HGMPG", tw: [8, 8.6, 8.4], iso: 2, paint: (x, y, part) => part === 2 ? (y < 98 ? BLACK : WHITE) : part ? (y > (x < 0 ? 70 : 79) ? "#27a9ba" : BLACK) : y > (x < 0 ? 19 : 49) ? BLACK : x > 14 && y > 20 ? "#1e9be8" : "#1f93b4" }
 ];   // add new ones at the end: saved picks are positions in this list
 // Reviews are balanced before they touch the game: each score against the average of all rackets, then shifted so every racket adds up to 0 (-1 to 1 each).
 { const mean = a => a.reduce((x, y) => x + y) / a.length, av = [0, 1, 2].map(i => mean(RACKETS.map(r => r.tw[i]))); for (const r of RACKETS) { const d = r.tw.map((v, i) => v - av[i]), m = mean(d); r.d = d.map(v => v - m); } const top = max(...RACKETS.flatMap(r => r.d.map(abs))); for (const r of RACKETS) r.d = r.d.map(v => v / top); }
@@ -581,7 +582,7 @@ function Select(next) {   // next: keep the player and travel to the next oppone
   }; return s;
 }
 /* Racket select: everybody's racket large with its three bars, and all of them in a row to pick from */
-const RW = 36, RH = 32, RX = (VW - RACKETS.length * RW) / 2, RY = 188;
+const RW = 31, RH = 32, RX = (VW - RACKETS.length * RW) / 2, RY = 188;
 const Racket = (who, done, back) => ({
   cur: [...cfg.rackets], ok: [false, false], enter() { play("select"); },
   lock(i) { if (this.ok[i]) return; this.ok[i] = true; cfg.rackets[i] = this.cur[i]; saveCfg(); sfx.ok(); const r = RACKETS[this.cur[i]]; $("live").textContent = `${r.brand} ${r.name}`; if (!twoPlayers || this.ok[0] && this.ok[1]) done(); },
@@ -596,8 +597,8 @@ const Racket = (who, done, back) => ({
     rect(0, 0, VW, VH, "#101018"); text("RACKET SELECT", 128, 3, GOLD, .5); const lit = i => this.ok[i] ? "#fff" : [P1C, P2C][i];
     if (twoPlayers) for (const i of [0, 1]) { const r = RACKETS[this.cur[i]], x = i * 128; box(x + 3, 14, 122, 144, "#3c5598", lit(i)); g.drawImage(bigRacket(r), x + 5, 17); text(who[i].name, x + 66, 22, "#fff"); this.bars(r, x + 66, 48, 54, 30); if (this.ok[i]) text("READY!", x + 66, 140, "#ffe85a"); text(r.brand, x + 64, 161, "#b9b9c8", .5); text(r.name, x + 64, 171, "#fff", .5); }
     else { const r = RACKETS[this.cur[0]]; box(12, 16, 96, 162, "#3c5598", P1C); g.drawImage(bigRacket(r), 30, 28); drawHead(who[0], 24, 134, 34); text(who[0].name, 152, 31, "#fff"); text(r.brand, 122, 58, "#b9b9c8"); text(r.name, 122, 70, GOLD); this.bars(r, 122, 90, 116, 24); text("ALL ARE BALANCED", 122, 166, "#7f7f95"); }
-    RACKETS.forEach((r, c) => { const x = RX + c * RW; rect(x, RY, RW, RH, "#fff"); rect(x + 1, RY + 1, RW - 2, RH - 2, "#3c5598"); racket(x + 9, RY + 23, .8, -.6, 1.08, r, 4); });
-    for (const i of twoPlayers ? [0, 1] : [0]) { if (!this.ok[i] && !blink(this.t, 3)) continue; const x = RX + this.cur[i] * RW, k = [P1C, P2C][i]; for (const [a, b, w, h] of [[-1, -1, RW + 2, 2], [-1, RH - 1, RW + 2, 2], [-1, -1, 2, RH + 2], [RW - 1, -1, 2, RH + 2]]) rect(x + a, RY + b, w, h, k); if (twoPlayers) { rect(x + (i ? RW - 16 : -1), RY - 5, 17, 9, k); text(["1P", "2P"][i], x + (i ? RW - 15 : 0), RY - 4, "#101018", 0, 1, null); } }
+    RACKETS.forEach((r, c) => { const x = RX + c * RW; rect(x, RY, RW, RH, "#fff"); rect(x + 1, RY + 1, RW - 2, RH - 2, "#3c5598"); racket(x + 6, RY + 23, .8, -.6, 1.04, r, 4); });
+    for (const i of twoPlayers ? [0, 1] : [0]) { if (!this.ok[i] && !blink(this.t, 3)) continue; const x = RX + this.cur[i] * RW, k = [P1C, P2C][i]; for (const [a, b, w, h] of [[-1, -1, RW + 2, 2], [-1, RH - 1, RW + 2, 2], [-1, -1, 2, RH + 2], [RW - 1, -1, 2, RH + 2]]) rect(x + a, RY + b, w, h, k); if (twoPlayers) { rect(x + (i ? RW - 15 : -1), RY - 5, 17, 9, k); text(["1P", "2P"][i], x + (i ? RW - 14 : 0), RY - 4, "#101018", 0, 1, null); } }
     text(twoPlayers ? "A: OK   B: BACK" : touch ? "TAP A RACKET, TAP AGAIN TO PLAY" : "ARROWS: MOVE  Z: OK  X: BACK", 128, 226, "#b9b9c8", .5);
   }
 });
