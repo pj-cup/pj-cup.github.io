@@ -16,7 +16,7 @@ To change the logo, replace `assets/pj_stadium_logo.png` and rerun the build.
 
 ## Crew emojis
 
-Render each crew member's emoji from the emoji maker page (`docs/emojis/index.html`) to files the site can use:
+Render each crew member's emoji from the emoji maker (`docs/emojis/faces.js`) to files the site can use:
 
 ```
 python3 render_emojis.py
