@@ -83,7 +83,7 @@ const smooth = u => (u = clamp(u), u * u * (3 - 2 * u));
 const rnd = n => { const s = sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const esc = s => String(s).replace(/[&<>"]/g, c => "&#" + c.charCodeAt(0) + ";");
 
-// Same crew and order as LBL in ../emojis/index.html; keys match docs/emojis/<key>-<px>.png.
+// Same crew and order as LBL in ../emojis/faces.js; keys match docs/emojis/<key>-<px>.png.
 const CREW = ["Bank", "Diew", "Zid", "Nine", "Fight", "Moo", "Arm", "Ohm", "Golf", "Prew", "Nat", "Aey", "Harry", "Matas"];
 const SHIRTS = ["#d3e02b", "#f4f6fa", "#ff6b4a", "#2f6fe0", "#ffc233", "#e8457a", "#27b3a5", "#8a5be0"];
 const face = (key, px) => `../emojis/${key}-${px}.png`;

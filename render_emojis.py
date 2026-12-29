@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Render the tennis crew emojis from docs/emojis/index.html to PNG + SVG files.
+"""Render the tennis crew emojis from docs/emojis/faces.js to PNG + SVG files.
 
-The faces live in the emoji maker page's own JS (render(), CREW0, LBL), so this
-script extracts that JS and runs it in headless Chrome, drawing each face onto
+The faces live in the emoji maker's faces.js (render(), CREW0, LBL), so this
+script runs that file in headless Chrome, drawing each face onto
 a canvas the same way the page's "Save PNG" button does.
 
 Output (in docs/emojis/): <key>.svg and <key>-64.png / -128.png / -256.png,
@@ -24,20 +24,16 @@ from build import compare_key
 
 ROOT = Path(__file__).resolve().parent
 EMOJI_DIR = ROOT / "docs" / "emojis"
-MAKER_PAGE = EMOJI_DIR / "index.html"
+FACES_JS = EMOJI_DIR / "faces.js"
 SIZES = (64, 128, 256)
 CHROME = os.environ.get(
     "CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 )
 
-# The page's JS from the face helpers up to the end of CREW0/GUEST0, before any
-# localStorage/DOM code (which starts at "let S=").
-START_MARK = "const ink="
-END_MARK = "let S="
-
 HARNESS = """<!doctype html><meta charset="utf-8"><body><pre id="out"></pre><script>
-{
 %s
+{
+const {CREW0,LBL,GUEST0,GLBL,render}=Faces;
 const SIZES=%s;
 const toPng=(svg,z)=>new Promise((res,rej)=>{const img=new Image();
   img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=z;
@@ -58,18 +54,6 @@ const toPng=(svg,z)=>new Promise((res,rej)=>{const img=new Image();
 })();
 }
 </script>"""
-
-
-def extract_js(page):
-    start = page.find(START_MARK)
-    end = page.find(END_MARK, start)
-    if start < 0 or end < 0:
-        sys.exit(f"error: could not find '{START_MARK}' … '{END_MARK}' in {MAKER_PAGE}")
-    js = page[start:end]
-    for name in ("function render(", "const LBL=", "const CREW0=", "const GLBL=", "const GUEST0="):
-        if name not in js:
-            sys.exit(f"error: '{name}' not found in the extracted JS of {MAKER_PAGE}")
-    return js
 
 
 def run_chrome(html):
@@ -106,7 +90,7 @@ def run_chrome(html):
 
 
 def main():
-    js = extract_js(MAKER_PAGE.read_text(encoding="utf-8"))
+    js = FACES_JS.read_text(encoding="utf-8")
     results = run_chrome(HARNESS % (js, json.dumps(list(SIZES))))
     count = 0
     for item in results:

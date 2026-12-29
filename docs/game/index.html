@@ -94,7 +94,7 @@ const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { cons
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* ---------- cast and courts ---------- */
-// Mirrors LBL in ../emojis/index.html: add new crew members here too. Everyone plays equally well.
+// Mirrors LBL in ../emojis/faces.js: add new crew members here too. Everyone plays equally well.
 const CREW = ["Bank", "Diew", "Zid", "Nine", "Fight", "Moo", "Arm", "Ohm", "Golf", "Prew", "Nat", "Aey", "Harry", "Matas"];
 const SHIRTS = ["#d3e02b", "#f4f6fa", "#ff6b4a", "#2f6fe0", "#ffc233", "#e8457a", "#27b3a5", "#8a5be0"];
 const cast = CREW.map((name, i) => ({ name: name.toUpperCase(), key: name.toLowerCase(), shirt: SHIRTS[i % SHIRTS.length], skin: "#dca76a" }));

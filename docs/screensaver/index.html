@@ -111,7 +111,7 @@ const smooth = u => (u = clamp(u), u * u * (3 - 2 * u));
 const rnd = n => { const s = sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-// Same crew and order as LBL in ../emojis/index.html; keys match docs/emojis/<key>-<px>.png.
+// Same crew and order as LBL in ../emojis/faces.js; keys match docs/emojis/<key>-<px>.png.
 const CREW = ["Bank", "Diew", "Zid", "Nine", "Fight", "Moo", "Arm", "Ohm", "Golf", "Prew", "Nat", "Aey", "Harry", "Matas"];
 // Same courts as COURTS in ../book/index.html. `court` and `apron` are the surface colours in the photo.
 const IMG = "../book/img/";
