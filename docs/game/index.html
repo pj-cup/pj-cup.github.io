@@ -303,19 +303,20 @@ function drawNet() {
 
 /* ---------- players on court ---------- */
 // Popular 2026 rackets. Our own pixel art: names only, no logos. `iso` is the head shape (2 = oval, more = squarer).
-// `paint(x, y, part)` colours the big picture (x from the middle, y from the top, part: 0 head, 1 throat, 2 grip);
-// `mini` is [frame, accent, where the accent goes] for the small one on court.
+// `paint(x, y, part, small)` gives the colour at a spot (x from the middle, y from the top, part: 0 head, 1 throat, 2 grip).
+// The small racket on court and in the menu uses it too, with `small` set to leave out details that are too fine for it.
 // `tw` is power, spin (topspin) and control from the review at tennis-warehouse.com/learning_center/racquet_reviews/<src>review.html.
 const NEON = "#c8f51e", WHITE = "#eceef2", BLACK = "#24242a";
 const RACKETS = [
-  { brand: "BABOLAT", name: "PURE AERO", src: "BPAR26", tw: [8.6, 9.3, 8.2], iso: 2, paint: (x, y, part) => part === 2 ? (y > 127 && y < 130 ? NEON : BLACK) : part ? (y > 70 && y < 86 ? NEON : "#56707a") : y > 34 && y < 46 || y > 49 && y < 61 ? NEON : y < 14 ? "#445a63" : "#56707a", mini: ["#56707a", NEON, (u, v) => u < .35 && abs(v) > .3] },
-  { brand: "BABOLAT", name: "PURE DRIVE", src: "BPD25R", tw: [9.2, 8.7, 7.9], iso: 2, paint: (x, y, part) => part === 2 ? (y > 127 && y < 130 ? WHITE : BLACK) : part ? ((y + (x < 0 ? 0 : 5)) % 11 < 4 && y > 68 ? "#1d3354" : "#58b2e6") : y < 24 || y > 36 && y < 48 || y > 51 && y < 56 ? "#263f66" : "#58b2e6", mini: ["#58b2e6", "#263f66", u => u > .3] },
-  { brand: "YONEX", name: "EZONE 100", src: "EZ10BB", tw: [8.7, 8.8, 8.1], iso: 2.4, paint: (x, y, part) => part === 2 ? "#e4efee" : part ? "#416fe0" : x < 0 && y > 40 && y < 58 ? "#2fcdb9" : y < 40 ? "#2b3cc4" : "#3553d2", mini: ["#2f49d6", "#2fcdb9", (u, v) => u < 0 && v < -.2] },
-  { brand: "WILSON", name: "BLADE 98 V10", src: "WB9810", tw: [8, 8.4, 8.3], iso: 2, paint: (x, y, part) => part === 2 ? "#2c6e4c" : part ? (x < 0 && y > 66 && y < 82 && y % 5 < 3 ? "#a9f0c4" : "#1c9a5a") : x > 0 && y > 55 && y < 59 ? "#ff5a3c" : y < 16 ? "#137a45" : "#1c9a5a", mini: ["#1fa862", "#0f6238", u => u > .4] },
-  { brand: "HEAD", name: "SPEED MP", src: "HSPMP6", tw: [8, 8.3, 8], iso: 2, paint: (x, y, part) => part === 2 ? WHITE : part ? (y > 89 - x * .5 ? WHITE : "#3a3a44") : x > 0 && y > 5 && y < 38 ? "#f6f7fa" : "#32323b", mini: ["#32323b", "#f6f7fa", (u, v) => v > .1 && u > -.2] },
-  { brand: "YONEX", name: "VCORE 100", src: "VC108G", tw: [9.1, 8.9, 7.6], iso: 2.4, paint: (x, y, part) => part === 2 ? WHITE : part ? "#c81a34" : x < 0 && y > 20 && y < 46 && y % 6 < 4 ? "#f6dda6" : abs(x) < 9 && y > 60 ? "#58c9bd" : "#e0233f", mini: ["#e8263f", "#f6dda6", (u, v) => v < -.4 && abs(u) < .5] }
-];
-// Reviews are balanced before they touch the game: each score against the six-racket average, then shifted so every racket adds up to 0 (-1 to 1 each).
+  { brand: "BABOLAT", name: "PURE AERO", src: "BPAR26", tw: [8.6, 9.3, 8.2], iso: 2, paint: (x, y, part) => part === 2 ? (y > 127 && y < 130 ? NEON : BLACK) : part ? (x > 0 && y > 72 && y < 88 ? NEON : "#56707a") : y > 37 && y < 49 || y > 52 && y < 62 ? NEON : y < 16 ? "#3f5057" : "#56707a" },
+  { brand: "BABOLAT", name: "PURE DRIVE", src: "BPD25R", tw: [9.2, 8.7, 7.9], iso: 2, paint: (x, y, part, small) => part === 2 ? (y > 127 && y < 130 ? WHITE : BLACK) : part ? (!small && (y + (x < 0 ? 0 : 5)) % 11 < 4 && y > 68 ? "#2b3a58" : "#62b4e0") : y < 15 || y > 35 && y < 60 && (small || y < 47 || y > 50) ? "#2b3a58" : "#62b4e0" },
+  { brand: "YONEX", name: "EZONE 100", src: "EZ10BB", tw: [8.7, 8.8, 8.1], iso: 2.4, paint: (x, y, part) => part === 2 ? "#e2ebea" : part ? "#4474cc" : x < 0 && y > 42 && y < 58 ? "#2fc4b4" : y < 40 ? "#2a3fa6" : "#3558ba" },
+  { brand: "WILSON", name: "BLADE 98 V10", src: "WB9810", tw: [8, 8.4, 8.3], iso: 2, paint: (x, y, part, small) => part === 2 ? "#37704f" : part ? (!small && x < 0 && y > 66 && y < 82 && y % 5 < 3 ? "#a9f0c4" : "#1a9360") : !small && x > 0 && y > 55 && y < 59 ? "#ff5a3c" : y < 15 ? "#6aac90" : "#108252" },
+  { brand: "HEAD", name: "SPEED MP", src: "HSPMP6", tw: [8, 8.3, 8], iso: 2, paint: (x, y, part) => part === 2 ? WHITE : part ? (y > 89 - x * .5 ? WHITE : "#3a3a44") : x > 0 && y > 5 && y < 38 ? "#f6f7fa" : "#32323b" },
+  { brand: "YONEX", name: "VCORE 100", src: "VC108G", tw: [9.1, 8.9, 7.6], iso: 2.4, paint: (x, y, part, small) => part === 2 ? WHITE : part ? "#b81b33" : !small && x < 0 && y > 20 && y < 46 && y % 6 < 4 ? "#f6dda6" : !small && abs(x) < 9 && y > 60 ? "#58c9bd" : "#d4203c" },
+  { brand: "WILSON", name: "RF 01", src: "WRF1R", tw: [7.9, 7.9, 8], iso: 2, paint: (x, y, part) => part === 2 ? "#c26641" : part ? "#24231f" : y < 14 ? "#5f706b" : y < 26 ? "#404947" : "#2b2a28" }
+];   // add new ones at the end: saved picks are positions in this list
+// Reviews are balanced before they touch the game: each score against the average of all rackets, then shifted so every racket adds up to 0 (-1 to 1 each).
 { const mean = a => a.reduce((x, y) => x + y) / a.length, av = [0, 1, 2].map(i => mean(RACKETS.map(r => r.tw[i]))); for (const r of RACKETS) { const d = r.tw.map((v, i) => v - av[i]), m = mean(d); r.d = d.map(v => v - m); } const top = max(...RACKETS.flatMap(r => r.d.map(abs))); for (const r of RACKETS) r.d = r.d.map(v => v / top); }
 const FEEL = { power: .05, kick: .08, skid: .04, scatter: .16 };   // the most a racket changes shot speed, bounce height, speed after the bounce, and scatter
 const BRW = 60, BRH = 138, bigCache = new Map();
@@ -339,12 +340,19 @@ function bigRacket(r) {   // the select-screen picture, drawn once: a hoop, and 
   }
   return c;
 }
-function racket(x, y, dx, dy, k, r) {
-  const n = hypot(dx, dy) || 1; dx /= n; dy /= n; line(x, y, x + dx * 7 * k, y + dy * 7 * k, 2, "#101018");
-  const cx = x + dx * 13.5 * k, cy = y + dy * 13.5 * k, a = 8 * k, b = 6.4 * k, [frame, accent, where] = r.mini, el = (u, v, d) => (u / (a + d)) ** 2 + (v / (b + d)) ** 2 <= 1;
-  for (let j = -11; j <= 11; j++) for (let i = -11; i <= 11; i++) {
-    const px = round(cx) + i, py = round(cy) + j, u = (px - cx) * dx + (py - cy) * dy, v = (px - cx) * -dy + (py - cy) * dx; if (!el(u, v, 1)) continue;
-    g.fillStyle = !el(u, v, 0) ? "#101018" : !el(u, v, -2) ? where(u / a, v / b) ? accent : frame : (px + py) % 2 ? "#fff" : "#b9bccb"; g.fillRect(px, py, 1, 1);
+function racket(x, y, dx, dy, k, r, tail = 2) {   // x, y: the hand; tail: how much grip shows below it. Big head, open V throat and short grip, or it looks like badminton
+  const n = hypot(dx, dy) || 1; dx /= n; dy /= n; const C = 15, A = 8.2, B = 6.9, R = Math.ceil(25 * k), ox = round(x), oy = round(y);
+  const spot = (i, j) => {   // 0 head, 1 throat, 2 grip, 3 strings, 4 the gap in the throat, -1 nothing
+    const X = (ox + i - x) / k, Y = (oy + j - y) / k, u = X * dx + Y * dy, v = X * -dy + Y * dx, e = hypot((u - C) / A, v / B), at = [u, v];
+    if (e <= 1) return [hypot((u - C) / (A - 1.9), v / (B - 1.9)) > 1 ? 0 : 3, ...at]; if (u >= -tail && u < 3) return [abs(v) < 1.6 ? 2 : -1, ...at];
+    if (u >= 3 && u < 10.5) { const arm = .7 + (u - 3) * .62, d = abs(v) - arm; return [abs(d) < .95 ? 1 : d < 0 ? 4 : -1, ...at]; } return [-1, ...at];
+  };
+  const solid = (i, j) => { const p = spot(i, j)[0]; return p >= 0 && p < 3; };
+  for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
+    const [p, u, v] = spot(i, j); if (p === 4) continue; let c;
+    if (p < 0) { if (!(solid(i - 1, j) || solid(i + 1, j) || solid(i, j - 1) || solid(i, j + 1))) continue; c = "#101018"; }
+    else c = p === 3 ? (ox + i + oy + j) % 2 ? "#fff" : "#b9bccb" : p === 2 ? r.paint(0, 110, 2, true) : p ? r.paint(v, 80, 1, true) : r.paint(v / B * 24.5, 35 - (u - C) / A * 32, 0, true);
+    g.fillStyle = c; g.fillRect(ox + i, oy + j, 1, 1);
   }
 }
 // Hand and racket direction per pose, for a racket on the right (mirrored by `side`).
@@ -572,8 +580,8 @@ function Select(next) {   // next: keep the player and travel to the next oppone
     }
   }; return s;
 }
-/* Racket select: everybody's racket large with its three bars, and all six in a row to pick from */
-const RX = 8, RY = 188, RW = 40, RH = 32;
+/* Racket select: everybody's racket large with its three bars, and all of them in a row to pick from */
+const RW = 36, RH = 32, RX = (VW - RACKETS.length * RW) / 2, RY = 188;
 const Racket = (who, done, back) => ({
   cur: [...cfg.rackets], ok: [false, false], enter() { play("select"); },
   lock(i) { if (this.ok[i]) return; this.ok[i] = true; cfg.rackets[i] = this.cur[i]; saveCfg(); sfx.ok(); const r = RACKETS[this.cur[i]]; $("live").textContent = `${r.brand} ${r.name}`; if (!twoPlayers || this.ok[0] && this.ok[1]) done(); },
@@ -588,7 +596,7 @@ const Racket = (who, done, back) => ({
     rect(0, 0, VW, VH, "#101018"); text("RACKET SELECT", 128, 3, GOLD, .5); const lit = i => this.ok[i] ? "#fff" : [P1C, P2C][i];
     if (twoPlayers) for (const i of [0, 1]) { const r = RACKETS[this.cur[i]], x = i * 128; box(x + 3, 14, 122, 144, "#3c5598", lit(i)); g.drawImage(bigRacket(r), x + 5, 17); text(who[i].name, x + 66, 22, "#fff"); this.bars(r, x + 66, 48, 54, 30); if (this.ok[i]) text("READY!", x + 66, 140, "#ffe85a"); text(r.brand, x + 64, 161, "#b9b9c8", .5); text(r.name, x + 64, 171, "#fff", .5); }
     else { const r = RACKETS[this.cur[0]]; box(12, 16, 96, 162, "#3c5598", P1C); g.drawImage(bigRacket(r), 30, 28); drawHead(who[0], 24, 134, 34); text(who[0].name, 152, 31, "#fff"); text(r.brand, 122, 58, "#b9b9c8"); text(r.name, 122, 70, GOLD); this.bars(r, 122, 90, 116, 24); text("ALL ARE BALANCED", 122, 166, "#7f7f95"); }
-    RACKETS.forEach((r, c) => { const x = RX + c * RW; rect(x, RY, RW, RH, "#fff"); rect(x + 1, RY + 1, RW - 2, RH - 2, "#3c5598"); racket(x + 12, RY + 24, .8, -.6, 1, r); });
+    RACKETS.forEach((r, c) => { const x = RX + c * RW; rect(x, RY, RW, RH, "#fff"); rect(x + 1, RY + 1, RW - 2, RH - 2, "#3c5598"); racket(x + 9, RY + 23, .8, -.6, 1.08, r, 4); });
     for (const i of twoPlayers ? [0, 1] : [0]) { if (!this.ok[i] && !blink(this.t, 3)) continue; const x = RX + this.cur[i] * RW, k = [P1C, P2C][i]; for (const [a, b, w, h] of [[-1, -1, RW + 2, 2], [-1, RH - 1, RW + 2, 2], [-1, -1, 2, RH + 2], [RW - 1, -1, 2, RH + 2]]) rect(x + a, RY + b, w, h, k); if (twoPlayers) { rect(x + (i ? RW - 16 : -1), RY - 5, 17, 9, k); text(["1P", "2P"][i], x + (i ? RW - 15 : 0), RY - 4, "#101018", 0, 1, null); } }
     text(twoPlayers ? "A: OK   B: BACK" : touch ? "TAP A RACKET, TAP AGAIN TO PLAY" : "ARROWS: MOVE  Z: OK  X: BACK", 128, 226, "#b9b9c8", .5);
   }
@@ -603,7 +611,7 @@ const Versus = (me, foe, court) => ({
   draw() {
     rect(0, 0, VW, VH, "#101018"); if (court.pic) g.drawImage(court.pic, 0, 56); const k = calm ? 1 : clamp(this.t / .35, 0, 1), e = 1 - (1 - k) ** 2;
     for (let y = 0; y < 128; y++) { const c = 128 + (64 - y) * .25; g.fillStyle = `rgba(210,40,46,.55)`; g.fillRect(0, 56 + y, round(c * e), 1); g.fillStyle = "rgba(47,111,224,.55)"; const w = round((VW - c) * e); g.fillRect(VW - w, 56 + y, w, 1); } rect(0, 54, VW, 2, "#fff"); rect(0, 184, VW, 2, "#fff");
-    drawHead(me, 92, -50 + 112 * e, 120); drawHead(foe, 92, 306 - 112 * e, 120); text(me.name, 62, 192, "#fff", .5, 2); text(foe.name, 194, 192, "#fff", .5, 2); if (k === 1) text("VS", 128, 104, GOLD, .5, 4, "#101018"); text(twoPlayers ? "2 PLAYER MATCH" : run.n === run.foes.length - 1 ? "FINAL MATCH" : `MATCH ${run.n + 1}`, 128, 16, GOLD, .5, 2); text(court.name, 128, 40, "#9fd0ff", .5); const [a, b] = kit(); text(a.name, 62, 210, "#ffe85a", .5); text(b.name, 194, 210, "#ffe85a", .5); if (k === 1) { racket(108, 180, .25, -1, 1, a); racket(148, 180, -.25, -1, 1, b); } text("40-40 IS SUDDEN DEATH", 128, 226, "#b9b9c8", .5);
+    drawHead(me, 92, -50 + 112 * e, 120); drawHead(foe, 92, 306 - 112 * e, 120); text(me.name, 62, 192, "#fff", .5, 2); text(foe.name, 194, 192, "#fff", .5, 2); if (k === 1) text("VS", 128, 104, GOLD, .5, 4, "#101018"); text(twoPlayers ? "2 PLAYER MATCH" : run.n === run.foes.length - 1 ? "FINAL MATCH" : `MATCH ${run.n + 1}`, 128, 16, GOLD, .5, 2); text(court.name, 128, 40, "#9fd0ff", .5); const [a, b] = kit(); text(a.name, 62, 210, "#ffe85a", .5); text(b.name, 194, 210, "#ffe85a", .5); if (k === 1) { racket(109, 175, .25, -1, 1, a, 5); racket(147, 175, -.25, -1, 1, b, 5); } text("40-40 IS SUDDEN DEATH", 128, 226, "#b9b9c8", .5);
   }
 });
 function startMatch(me, foe, court) { const lv = twoPlayers ? cfg.level : min(4, cfg.level + floor(run.n / 2)); go(Play([me, foe], [null, twoPlayers ? null : lv], court, GAMES[cfg.games], lv, { rackets: kit(), title: twoPlayers ? "2 PLAYERS" : run.n === run.foes.length - 1 ? "FINAL" : `MATCH ${run.n + 1}/${run.foes.length}` })); }
