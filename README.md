@@ -36,7 +36,7 @@ The court banners and logos come from `assets/` and are copied to `docs/book/img
 
 ## Retro tennis game
 
-`docs/game/index.html` is a hand-written 8-bit style tennis game: pick a crew member, then beat five opponents on the four courts. It works with a keyboard (arrows, Z to hit, X to lob), gamepads or touch, and two players can share a keyboard. To play it locally, run `python3 -m http.server -d docs` and open `http://localhost:8000/game/`.
+`docs/game/index.html` is a hand-written 8-bit style tennis game: pick a crew member and one of six popular 2026 rackets (each with small differences in power, spin and control), then beat five opponents on the four courts. It works with a keyboard (arrows, Z to hit, X to lob), gamepads or touch, and two players can share a keyboard. To play it locally, run `python3 -m http.server -d docs` and open `http://localhost:8000/game/`.
 
 ## Verify
 
