@@ -81,9 +81,34 @@ input[type=date],select{background:var(--soft);border:1px solid var(--line);bord
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:600;opacity:0;transition:.25s;pointer-events:none}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ball);outline-offset:2px}
+[hidden]{display:none!important}
+.plan-go{width:100%;font-size:16px;margin-top:12px}
+.back{border:0;background:none;padding:6px 0;margin:0 0 10px;font-weight:700;cursor:pointer;min-height:40px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ctl .seg button{min-height:44px;padding:6px 16px;font-size:15px}
+.ctl .seg button:disabled{opacity:.35;cursor:default}
+.len{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;font-weight:600;font-size:15px}
+.len input{width:84px;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px;font-size:16px;color:var(--ink)}
+.len small{font-weight:500;font-size:14px;color:var(--mute)}
+.len .btn{min-height:44px;padding:6px 14px;font-size:14px}
+.fair{font-size:19px;font-weight:700;margin:16px 0 0;line-height:1.3}
+.who{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}
+.who .mate{overflow-wrap:anywhere;align-content:start}
+.who .mate[aria-pressed=false]{opacity:.45}
+.who small{font-weight:500;color:var(--mute);font-size:12px}
+.teams{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.teams li{display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:12px;padding:6px 8px 6px 12px}
+.teams img{width:36px;height:36px;flex:none}
+.teams span{flex:1;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.teams small{display:block;font-weight:500;color:var(--mute)}
+.teams .x{flex:none;width:44px;height:44px}
+.fixer{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:10px}
+.fixer select{width:100%}
+#mcard{aspect-ratio:auto}
 @media (max-width:820px){
   .app{grid-template-columns:1fr}
   .preview{position:static;order:-1;max-width:420px;width:100%;margin:0 auto}
+  .preview.after{order:0}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -94,12 +119,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <header>
     <img src="../logo.png" alt="">
     <div>
-      <h1>Session Card</h1>
-      <p>Pick a court, a time and the crew, then share the card.</p>
+      <h1 id="title" tabindex="-1">Session Card</h1>
+      <p id="lead">Pick a court, a time and the crew, then share the card.</p>
     </div>
   </header>
 
-  <div class="app">
+  <div class="app" id="v-card">
     <div class="steps">
       <section class="step" aria-labelledby="h-court">
         <h2 id="h-court"><b>1</b>Court</h2>
@@ -132,6 +157,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
         <div class="crew" id="crew"></div>
         <ol class="seats" id="seats"></ol>
       </section>
+
+      <section class="step" aria-labelledby="h-plan">
+        <h2 id="h-plan"><b>4</b>Matches</h2>
+        <p class="hint" style="margin-top:0">Get a schedule where everyone plays the same number of matches.</p>
+        <button class="btn primary plan-go" id="plan" type="button">Plan matches</button>
+      </section>
     </div>
 
     <aside class="preview" aria-label="Card preview">
@@ -144,10 +175,57 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
       </div>
     </aside>
   </div>
+
+  <div id="v-plan" hidden>
+    <button class="back" id="back" type="button">← Back to the card</button>
+    <div class="app">
+      <div class="steps">
+        <section class="step" aria-label="Schedule settings">
+          <div class="ctl">
+            <span class="seg" role="group" aria-label="Format"><button type="button" data-f="d">Doubles</button><button type="button" data-f="s">Singles</button></span>
+            <span class="seg" role="group" aria-label="Courts"><button type="button" data-n="1">1 court</button><button type="button" data-n="2">2 courts</button></span>
+            <button class="btn" id="shuffle" type="button">Shuffle</button>
+          </div>
+          <div class="len">
+            <label for="len">Time per match</label>
+            <input type="number" id="len" inputmode="numeric" min="5" step="1" aria-describedby="len-note"> min
+            <small id="len-note">Calculated</small>
+            <button class="btn" id="len-auto" type="button">Use calculated</button>
+          </div>
+          <p class="fair" id="fair" aria-live="polite"></p>
+          <p class="hint" id="fair-sub"></p>
+        </section>
+        <section class="step" aria-labelledby="h-who">
+          <h2 id="h-who">Who's playing</h2>
+          <div class="who" id="who"></div>
+          <p class="hint">Tap a face to leave them out or bring them back.</p>
+        </section>
+        <section class="step" id="mates" aria-labelledby="h-mates">
+          <h2 id="h-mates">Fixed teammates</h2>
+          <ul class="teams" id="teams"></ul>
+          <div class="fixer" id="fixer">
+            <select id="mate-a" aria-label="First teammate"></select><span aria-hidden="true">+</span>
+            <select id="mate-b" aria-label="Second teammate"></select>
+            <button class="btn" id="fix" type="button">Fix</button>
+          </div>
+          <p class="hint">Fixed teammates are on the same side whenever both are on court. If the numbers don't work out, they may rest at different times so everyone still plays the same amount.</p>
+        </section>
+      </div>
+      <aside class="preview after" aria-label="Schedule image">
+        <canvas id="mcard" width="1080" height="1350" role="img" aria-label="Match schedule preview"></canvas>
+        <div class="actions">
+          <button class="btn primary" id="mshare" type="button" style="grid-column:1/-1">Share image</button>
+          <button class="btn" id="msave" type="button">Download</button>
+          <button class="btn" id="mlink" type="button">Copy link</button>
+        </div>
+      </aside>
+    </div>
+  </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="../emojis/faces.js"></script>
+<script src="schedule.js"></script>
 <script>
 (function () {
   "use strict";
@@ -169,8 +247,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
       accent: "#1766a6", hi: "#d9f27a", paper: "#f2f8fc",
       place: "D.P.U.tennis academy and pickleball (Indoor)", map: "https://maps.app.goo.gl/PNP74kQ2xC2jojXP8" }
   ];
-  // Same crew and order as LBL in ../emojis/faces.js; keys match docs/emojis/<key>-<px>.png.
+  // Same crew as LBL in ../emojis/faces.js, sorted by name; keys match docs/emojis/<key>-<px>.png.
   var CREW = ["Bank", "Diew", "Zid", "Nine", "Fight", "Moo", "Arm", "Ohm", "Golf", "Prew", "Nat", "Aey", "Harry", "Matas"]
+    .sort(function (a, b) { return a.localeCompare(b, "en"); })
     .map(function (n) { return { key: n.toLowerCase(), name: n }; });
   // Generic guest faces (GUEST0 in ../emojis/faces.js). Unlike everyone else, they can fill several seats (multi).
   var GUESTS = [
@@ -215,8 +294,24 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   // ---- state ----
   function defaults() {
     var t = new Date(); t.setDate(t.getDate() + 1);
-    return { c: "pj", d: isoDate(t), s: 18, e: 20, n: 4, m: [] };
+    return { c: "pj", d: isoDate(t), s: 18, e: 20, n: 4, m: [], v: 0, f: "", k: 1, r: 0, l: 0 };
   }
+  // A team number only counts when exactly two members have it (one may have been removed from the card).
+  function tidyTeams(m) {
+    var n = {};
+    m.forEach(function (p) { if (p.t) n[p.t] = (n[p.t] || 0) + 1; });
+    m.forEach(function (p) { if (p.t && n[p.t] !== 2) delete p.t; });
+  }
+  // Fixed teammates as pairs of positions in m, in seat order.
+  function teamsOf(m) {
+    var first = {}, out = [];
+    m.forEach(function (p, i) {
+      if (!p.t) return;
+      if (first[p.t] === undefined) first[p.t] = i; else out.push([first[p.t], i]);
+    });
+    return out.sort(function (a, b) { return a[0] - b[0]; });
+  }
+  var MIN_LEN = 5;
   function clean(o) {
     var st = defaults();
     if (!o) return st;
@@ -235,22 +330,40 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     }).slice(0, st.n).map(function (p) {
       var q = { k: p.k, o: !!p.o }, nm = BY_KEY[p.k].guest ? cleanName(p.nm) : "";
       if (nm) q.nm = nm;
+      if (p.x) q.x = 1;
+      if (p.t > 0) q.t = +p.t;
       var slot = BY_KEY[p.k].slot;
       if (slot !== undefined && p.f) q.f = Faces.enc(Faces.dec(p.f, Faces.SLOT0[slot]));
       return q;
     });
+    tidyTeams(st.m);
+    // Match schedule: v = its view is open, f = format picked ("" = automatic), k = courts, r = shuffle number,
+    // l = minutes per match set by hand (0 = calculated from the hours and players).
+    // Members with x are left out of the schedule but keep their seat. Two members with the same t are fixed teammates.
+    st.v = o.v && st.m.length > 1 ? 1 : 0;
+    if (o.f === "d" || o.f === "s") st.f = o.f;
+    if (+o.k === 2) st.k = 2;
+    var sh = parseInt(o.r, 10);
+    if (sh > 0 && sh < 10000) st.r = sh;
+    var len = parseInt(o.l, 10);
+    if (len >= MIN_LEN && len <= (LAST_HOUR - FIRST_HOUR) * 60) st.l = len;
     return st;
   }
   function fromQuery() {
     var q = new URLSearchParams(location.search);
     if (!q.has("c") && !q.has("d") && !q.has("m")) return null;
-    var h = (q.get("h") || "").split("-");
+    var h = (q.get("h") || "").split("-"), out = (q.get("x") || "").split(",");
+    var team = {};
+    (q.get("t") || "").split(",").forEach(function (t, i) {
+      t.split("-").forEach(function (seat) { if (seat && !team[seat]) team[seat] = i + 1; });
+    });
     return {
       c: q.get("c"), d: q.get("d"), s: h[0], e: h[1], n: q.get("n"),
-      m: (q.get("m") || "").split(",").filter(Boolean).map(function (t) {
+      v: q.get("v") === "m", f: q.get("f"), k: q.get("k"), r: q.get("r"), l: q.get("l"),
+      m: (q.get("m") || "").split(",").filter(Boolean).map(function (t, i) {
         var p = t.split("~"), nm = "";
         try { nm = decodeURIComponent(p[2] || ""); } catch (e) {}
-        var c = BY_KEY[p[0]], q = { k: p[0], o: p[1] === "o", nm: nm };
+        var c = BY_KEY[p[0]], q = { k: p[0], o: p[1] === "o", nm: nm, x: out.indexOf(String(i + 1)) >= 0, t: team[i + 1] };
         // Keep the link's face only when it differs from this visitor's own guest.
         if (c && c.slot !== undefined) {
           var f = Faces.enc(Faces.dec(p[3] || "", Faces.SLOT0[c.slot]));
@@ -265,13 +378,22 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   // The name is URL-encoded twice ("~" included): URLSearchParams.get() undoes one level, so "," and "~"
   // in a name still can't split the list or the token, and fromQuery() decodes the rest.
   function encName(s) { return encodeURIComponent(encodeURIComponent(s).replace(/~/g, "%7E")); }
+  // Schedule fields are only added when they aren't the default: &v=m&f=s&k=2&r=3&l=25&x=2,5&t=1-4,3-6
+  // (x = seats left out, t = seats of fixed teammates).
+  function planQuery(st) {
+    var x = st.m.map(function (p, i) { return p.x ? i + 1 : 0; }).filter(Boolean);
+    var t = teamsOf(st.m).map(function (p) { return (p[0] + 1) + "-" + (p[1] + 1); });
+    return (st.v ? "&v=m" : "") + (st.f ? "&f=" + st.f : "") + (st.k === 2 ? "&k=2" : "") +
+      (st.r ? "&r=" + st.r : "") + (st.l ? "&l=" + st.l : "") + (x.length ? "&x=" + x.join(",") : "") +
+      (t.length ? "&t=" + t.join(",") : "");
+  }
   function toQuery(st) {
     return "?c=" + st.c + "&d=" + st.d + "&h=" + st.s + "-" + st.e + "&n=" + st.n +
       (st.m.length ? "&m=" + st.m.map(function (p) {
         var slot = BY_KEY[p.k].slot;
         return [p.k, p.o ? "o" : "", p.nm ? encName(p.nm) : "", slot === undefined ? "" : slotFace(slot, p)]
           .join("~").replace(/~+$/, "");
-      }).join(",") : "");
+      }).join(",") : "") + planQuery(st);
   }
   var saved = null;
   try { saved = JSON.parse(localStorage.getItem(STORE) || "null"); } catch (e) {}
@@ -281,6 +403,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   try { ownUrl = localStorage.getItem(URL_STORE); } catch (e) {}
   var linked = location.search && location.search === ownUrl && saved ? null : fromQuery();
   var S = clean(linked || saved);
+  if (!location.search) S.v = 0; // a plain visit starts on the card
   function syncUrl(own) {
     var q = toQuery(S);
     history.replaceState(null, "", q);
@@ -607,8 +730,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   }
 
   function fileName() { return "pj-session-" + S.d.replace(/-/g, "") + "-" + pad(S.s) + ".png"; }
-  function download(b) {
-    var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = fileName();
+  function download(b, name) {
+    var a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
   }
@@ -616,23 +739,261 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     if (blob) return fn(blob);
     busy.then(function () { if (blob) fn(blob); });
   }
-  $("share").addEventListener("click", function () {
-    // The blob is pre-rendered on every change so share() stays inside the tap's user activation (iOS).
-    withBlob(function (b) {
-      var file = new File([b], fileName(), { type: "image/png" });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        navigator.share({ files: [file], title: court().name + " · " + whenLine() }).catch(function (e) {
-          if (e && e.name !== "AbortError") download(b);
-        });
-      } else download(b);
-    });
-  });
-  $("save").addEventListener("click", function () { withBlob(download); });
-  $("link").addEventListener("click", function () {
+  function shareFile(b, name, title) {
+    var file = new File([b], name, { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: title }).catch(function (e) {
+        if (e && e.name !== "AbortError") download(b, name);
+      });
+    } else download(b, name);
+  }
+  function copyLink() {
     var url = cardUrl();
     (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject())
       .then(function () { toast("Link copied"); }, function () { prompt("Copy this link", url); });
+  }
+  $("share").addEventListener("click", function () {
+    // The blob is pre-rendered on every change so share() stays inside the tap's user activation (iOS).
+    withBlob(function (b) { shareFile(b, fileName(), court().name + " · " + whenLine()); });
   });
+  $("save").addEventListener("click", function () { withBlob(function (b) { download(b, fileName()); }); });
+  $("link").addEventListener("click", copyLink);
+
+  // ---- match schedule ----
+  var MW = 1080, mtoken = 0, mblob = null, mbusy = null;
+  function clock(min) { min += S.s * 60; return pad(Math.floor(min / 60)) + ":" + pad(min % 60); }
+  function plural(n) { return n + (n === 1 ? " match" : " matches"); }
+  // The current schedule, with players as seat numbers (positions in S.m).
+  function makePlan() {
+    var ids = S.m.map(function (_, i) { return i; }).filter(function (i) { return !S.m[i].x; });
+    var per = S.f !== "s" && ids.length >= 4 ? 4 : 2, courts = S.k === 2 && ids.length >= per * 2 ? 2 : 1;
+    // Teams with someone left out are ignored until that player is back.
+    var teams = per === 4 ? teamsOf(S.m).filter(function (t) { return !S.m[t[0]].x && !S.m[t[1]].x; }) : [];
+    var mates = teams.map(function (t) { return [ids.indexOf(t[0]), ids.indexOf(t[1])]; });
+    var booked = (S.e - S.s) * 60;
+    var p = Schedule.make({ players: ids.length, perMatch: per, courts: courts, minutes: booked, seed: S.r, mates: mates,
+      length: Math.min(S.l, booked) });
+    function seat_(i) { return ids[i]; }
+    p.rounds.forEach(function (r) {
+      r.rest = r.rest.map(seat_);
+      r.matches = r.matches.map(function (m) { return m.map(function (side) { return side.map(seat_); }); });
+    });
+    var played = {};
+    ids.forEach(function (id, i) { played[id] = p.counts[i]; });
+    p.ids = ids; p.teams = teams; p.per = per; p.courts = courts; p.played = played;
+    var hi = Math.max.apply(null, p.counts), lo = Math.min.apply(null, p.counts);
+    p.fair = p.even ? "Everyone plays " + plural(hi) : "Everyone plays " + lo + " or " + plural(hi);
+    p.extra = p.even ? "" : "One more match: " + ids.filter(function (i) { return played[i] === hi; }).map(seatName).join(", ");
+    if (!lo) { // only when matches are too long for the booking
+      p.fair = "Not enough time for everyone to play";
+      p.extra = "No match: " + ids.filter(function (i) { return !played[i]; }).map(seatName).join(", ");
+    }
+    var len = Math.floor(p.length), spare = Math.round(booked - p.rounds.length * p.length);
+    p.info = p.rounds.length + (p.rounds.length === 1 ? " round" : " rounds") + " of " + (len === p.length ? "" : "about ") + len + " min" + (spare ? " · " + spare + " min spare" : "");
+    return p;
+  }
+  function syncPlan() {
+    if (S.m.filter(function (p) { return !p.x; }).length < 2) S.m.forEach(function (p) { delete p.x; });
+    var p = makePlan();
+    Array.prototype.forEach.call(document.querySelectorAll("[data-f]"), function (b) {
+      b.setAttribute("aria-pressed", (b.dataset.f === "d") === (p.per === 4));
+      b.disabled = b.dataset.f === "d" && p.ids.length < 4;
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-n]"), function (b) {
+      b.setAttribute("aria-pressed", +b.dataset.n === p.courts);
+      b.disabled = b.dataset.n === "2" && p.ids.length < p.per * 2;
+    });
+    $("len").value = Math.floor(p.length);
+    $("len").max = (S.e - S.s) * 60;
+    $("len-note").hidden = !!S.l; $("len-auto").hidden = !S.l;
+    $("fair").textContent = p.fair;
+    $("fair-sub").textContent = whenLine() + " · " + p.info + (p.extra ? ". There isn't time for an even split. " + p.extra + "." : "");
+    $("who").innerHTML = S.m.map(function (m, i) {
+      return '<button type="button" class="mate' + (m.x ? "" : " on") + (m.o ? " open" : "") + '" data-i="' + i + '" aria-pressed="' + !m.x + '"><img src="' +
+        faceSrc(m.k, 128, m) + '" alt="">' + esc(seatName(i)) + "<small>" + (m.x ? "out" : plural(p.played[i])) + "</small></button>";
+    }).join("");
+    syncTeams(p);
+    renderPlan(p);
+  }
+  function syncTeams(p) {
+    $("mates").hidden = p.per !== 4;
+    if (p.per !== 4) return;
+    $("teams").innerHTML = p.teams.map(function (t) {
+      var together = p.rounds.filter(function (r) { return r.rest.indexOf(t[0]) < 0 && r.rest.indexOf(t[1]) < 0; }).length;
+      var most = Math.max(p.played[t[0]], p.played[t[1]]), names = esc(seatName(t[0]) + " + " + seatName(t[1]));
+      return "<li>" + t.map(function (i) { return '<img src="' + faceSrc(S.m[i].k, 128, S.m[i]) + '" alt="">'; }).join("") + "<span>" + names +
+        "<small>" + (together === most ? "Together in every match" : "Together in " + together + " of " + plural(most)) + "</small></span>" +
+        '<button type="button" class="x" data-t="' + S.m[t[0]].t + '" aria-label="Unfix ' + names + '">×</button></li>';
+    }).join("");
+    var free = p.ids.filter(function (i) { return !p.teams.some(function (t) { return t.indexOf(i) >= 0; }); });
+    $("fixer").hidden = free.length < 2;
+    ["mate-a", "mate-b"].forEach(function (id, n) {
+      var el = $(id), was = el.value;
+      el.innerHTML = '<option value="">Player ' + (n + 1) + "</option>" + free.map(function (i) {
+        return '<option value="' + i + '">' + esc(seatName(i)) + "</option>";
+      }).join("");
+      el.value = was;
+      if (el.selectedIndex < 0) el.value = "";
+    });
+    syncFixer();
+  }
+  // The two lists can't pick the same player, and Fix waits for both.
+  function syncFixer() {
+    var a = $("mate-a"), b = $("mate-b");
+    [[a, b], [b, a]].forEach(function (s) {
+      Array.prototype.forEach.call(s[0].options, function (o) { o.disabled = !!o.value && o.value === s[1].value; });
+    });
+    $("fix").disabled = !a.value || !b.value;
+  }
+  function unfix(t) { S.m.forEach(function (p) { if (p.t === t) delete p.t; }); }
+  $("fixer").addEventListener("change", syncFixer);
+  $("fix").addEventListener("click", function () {
+    var pick = [$("mate-a").value, $("mate-b").value], t = 1;
+    if (!pick[0] || !pick[1] || pick[0] === pick[1]) return;
+    // Someone teamed with a player who is left out gets the new teammate instead.
+    pick.forEach(function (i) { if (S.m[i].t) unfix(S.m[i].t); });
+    while (S.m.some(function (p) { return p.t === t; })) t++;
+    pick.forEach(function (i) { S.m[i].t = t; });
+    $("mate-a").value = $("mate-b").value = "";
+    saved_(); syncPlan();
+    ($("fixer").hidden ? $("teams").lastChild.querySelector(".x") : $("mate-a")).focus();
+  });
+  $("teams").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-t]"); if (!b) return;
+    unfix(+b.dataset.t);
+    saved_(); syncPlan(); $("mate-a").focus();
+  });
+  // Shorten with "…" once the text can't fit even at the smallest size.
+  function fitText(ctx, text, x, y, max, weight, size) {
+    fit(ctx, text, max, weight, size);
+    if (ctx.measureText(text).width > max) {
+      while (text && ctx.measureText(text + "…").width > max) text = text.slice(0, -1);
+      text += "…";
+    }
+    ctx.fillText(text, x, y);
+  }
+  function drawPlan(off, p, banner, faces) {
+    var c = court(), dp = dateParts(), BH = 250, ROW = 92, foot = 96, resting = p.rounds[0].rest.length > 0;
+    var block = p.courts * ROW + (resting ? 36 : 0) + 22, top = BH + (p.extra ? 184 : 142);
+    var height = Math.max(1350, top + p.rounds.length * block + foot + 16);
+    // Spare height goes between the rounds.
+    var step = Math.min(block + 40, (height - top - foot - 16) / p.rounds.length);
+    off.width = MW; off.height = height;
+    var ctx = off.getContext("2d");
+    ctx.fillStyle = c.paper; ctx.fillRect(0, 0, MW, height);
+    if (banner) cover(ctx, banner, 0, 0, MW, BH);
+    ctx.fillStyle = banner ? "rgba(0,0,0,.58)" : c.accent; ctx.fillRect(0, 0, MW, BH);
+    ctx.fillStyle = c.hi; font(ctx, 700, 28); spaced(ctx, 6); ctx.fillText("MATCH SCHEDULE", 64, 76); spaced(ctx, 0);
+    ctx.fillStyle = "#fff"; fitText(ctx, c.name, 62, 148, MW - 128, 800, 68);
+    font(ctx, 600, 34); ctx.fillText(dp.day.slice(0, 3) + " " + dp.date + " · " + hh(S.s) + "–" + hh(S.e), 64, 206);
+    ctx.fillStyle = "#14201a"; fitText(ctx, p.fair, 64, BH + 66, MW - 128, 800, 44);
+    ctx.fillStyle = "#5b6a62"; font(ctx, 600, 28);
+    ctx.fillText((p.per === 4 ? "Doubles" : "Singles") + " · " + p.info, 64, BH + 108);
+    if (p.extra) fitText(ctx, p.extra, 64, BH + 150, MW - 128, 600, 26);
+    var x0 = 204, vs = 60, sideW = (MW - 64 - x0 - vs) / 2;
+    p.rounds.forEach(function (r, n) {
+      var y = top + n * step;
+      ctx.fillStyle = "rgba(20,32,26,.12)"; ctx.fillRect(64, y, MW - 128, 2);
+      ctx.fillStyle = c.accent; font(ctx, 800, 40); ctx.fillText(clock(r.start), 64, y + 62);
+      r.matches.forEach(function (m, k) {
+        var ry = y + 10 + k * ROW;
+        if (p.courts > 1) { ctx.fillStyle = "#5b6a62"; font(ctx, 600, 20); ctx.fillText("Court " + (k + 1), 64, k ? ry + 50 : ry + 80); }
+        m.forEach(function (ids, s) {
+          var w = sideW / ids.length;
+          ids.forEach(function (id, j) {
+            var x = x0 + s * (sideW + vs) + j * w, im = faces[id];
+            // A tinted disc keeps white caps visible on the pale paper.
+            ctx.save(); ctx.globalAlpha = .16; ctx.fillStyle = c.accent;
+            ctx.beginPath(); ctx.arc(x + 34, ry + 42, 36, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+            if (im) ctx.drawImage(im, x + 3, ry + 11, 62, 62);
+            ctx.fillStyle = "#14201a"; fitText(ctx, seatName(id), x + 76, ry + 52, w - 88, 700, 28);
+          });
+        });
+        ctx.fillStyle = "#5b6a62"; font(ctx, 700, 24); ctx.textAlign = "center";
+        ctx.fillText("vs", x0 + sideW + vs / 2 - 6, ry + 50); ctx.textAlign = "left";
+      });
+      if (r.rest.length) {
+        ctx.fillStyle = "#5b6a62";
+        fitText(ctx, "Resting: " + r.rest.map(seatName).join(", "), x0, y + 10 + p.courts * ROW + 22, MW - 64 - x0, 500, 25);
+      }
+    });
+    ctx.fillStyle = c.accent; ctx.fillRect(0, height - foot, MW, foot);
+    ctx.fillStyle = "#fff"; font(ctx, 800, 30); spaced(ctx, 4); ctx.fillText("PJ CUP", 64, height - 38); spaced(ctx, 0);
+    ctx.textAlign = "right"; font(ctx, 500, 28); ctx.fillStyle = "rgba(255,255,255,.8)";
+    ctx.fillText("pj-cup.github.io", MW - 64, height - 38); ctx.textAlign = "left";
+  }
+  // The rounds in words, for screen readers: the image is the only place they are shown.
+  function planText(p) {
+    function names(ids) { return ids.map(seatName).join(" and "); }
+    return p.rounds.map(function (r) {
+      return clock(r.start) + " " + r.matches.map(function (m, c) {
+        return (p.courts > 1 ? "Court " + (c + 1) + ": " : "") + names(m[0]) + " vs " + names(m[1]);
+      }).join(", ") + (r.rest.length ? ", resting: " + r.rest.map(seatName).join(", ") : "");
+    }).join(". ");
+  }
+  function renderPlan(p) {
+    var my = ++mtoken;
+    mblob = null;
+    mbusy = Promise.all([load(court().banner)].concat(S.m.map(function (m) { return load(faceSrc(m.k, 256, m)); }))).then(function (r) {
+      if (my !== mtoken) return;
+      var off = document.createElement("canvas"), el = $("mcard");
+      drawPlan(off, p, r[0], r.slice(1));
+      el.width = off.width; el.height = off.height;
+      el.getContext("2d").drawImage(off, 0, 0);
+      el.setAttribute("aria-label", "Match schedule: " + p.fair + ", " + p.info + ". " + planText(p));
+      return new Promise(function (res) {
+        off.toBlob(function (b) { if (my === mtoken) mblob = b; res(); }, "image/png");
+      });
+    });
+  }
+  function showView() {
+    $("v-card").hidden = !!S.v; $("v-plan").hidden = !S.v;
+    $("title").textContent = S.v ? "Match Schedule" : "Session Card";
+    $("lead").textContent = S.v ? "Everyone on court for the same number of matches." : "Pick a court, a time and the crew, then share the card.";
+    if (S.v) syncPlan();
+  }
+  function setView(v) {
+    S.v = v;
+    // Only looking at someone else's link must not replace this visitor's own saved session.
+    if (linked) { syncUrl(false); $("cal").href = calUrl(); } else saved_();
+    showView();
+    scrollTo(0, 0); $("title").focus({ preventScroll: true });
+  }
+  $("plan").addEventListener("click", function () {
+    if (S.m.length < 2) { toast("Give at least 2 players a seat first."); return; }
+    setView(1);
+  });
+  $("back").addEventListener("click", function () { setView(0); });
+  $("v-plan").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-f],[data-n],#shuffle,#who .mate"); if (!b) return;
+    var i = b.dataset.i;
+    if (b.dataset.f) S.f = b.dataset.f;
+    else if (b.dataset.n) S.k = +b.dataset.n;
+    else if (b.id === "shuffle") S.r = (S.r + 1) % 10000;
+    else if (S.m[i].x) delete S.m[i].x;
+    else if (S.m.filter(function (p) { return !p.x; }).length > 2) S.m[i].x = 1;
+    else { toast("A match needs at least 2 players."); return; }
+    saved_(); syncPlan();
+    if (i !== undefined) $("who").children[i].focus(); // the list was rebuilt
+  });
+  // On change, not on every key: "2" on the way to "25" isn't a match length.
+  $("len").addEventListener("change", function () {
+    var n = Math.round(+this.value), max = (S.e - S.s) * 60;
+    // Clearing the box goes back to the calculated time.
+    S.l = this.value.trim() && n > 0 ? Math.max(MIN_LEN, Math.min(max, n)) : 0;
+    saved_(); syncPlan();
+  });
+  $("len-auto").addEventListener("click", function () { S.l = 0; saved_(); syncPlan(); $("len").focus(); });
+  function withPlan(fn) {
+    if (mblob) return fn(mblob);
+    mbusy.then(function () { if (mblob) fn(mblob); });
+  }
+  function planName() { return fileName().replace("session", "matches"); }
+  $("mshare").addEventListener("click", function () {
+    withPlan(function (b) { shareFile(b, planName(), "Matches · " + court().name + " · " + whenLine()); });
+  });
+  $("msave").addEventListener("click", function () { withPlan(function (b) { download(b, planName()); }); });
+  $("mlink").addEventListener("click", copyLink);
 
   var tt;
   function toast(msg) {
@@ -647,6 +1008,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   }
   // Persist state, update the URL and re-render the card (without touching the form).
   function saved_() {
+    tidyTeams(S.m);
     linked = null; // from here on it's this visitor's own session
     keepCourt();
     try {
@@ -669,10 +1031,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     syncUrl(!linked);
     $("cal").href = calUrl();
     render();
+    if (S.v) syncPlan();
   }
   window.addEventListener("storage", function (e) { if (e.key === Faces.GUEST_KEY) reloadGuests(); });
   window.addEventListener("pageshow", function (e) { if (e.persisted) reloadGuests(); });
-  (document.fonts ? document.fonts.ready : Promise.resolve()).then(render);
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(function () { render(); showView(); });
 })();
 </script>
 </body>
