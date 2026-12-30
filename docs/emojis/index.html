@@ -209,14 +209,16 @@ async function share(url,title){
   try{await navigator.clipboard.writeText(url);toast('Link copied');return}catch(e){}
   shareFrom=document.activeElement;$('shareUrl').value=url;$('sdlg').hidden=false;$('shareUrl').select();
 }
+// The crew is shown by name. Only the display is sorted: crew[], CREW0 and LBL keep their order, because crew links and the saved crew go by position.
+const ORDER=LBL.map((_,i)=>i).sort((a,b)=>LBL[a].localeCompare(LBL[b],'en'));
 const crewRows=()=>Array.from({length:Math.ceil(crew.length/6)},(_,r)=>r*6);
 function crewView(){
   const tile=i=>`<button class="mate${active===i?' on':''}" data-i="${i}" aria-pressed="${active===i}">${render(person(i))}<span>${LBL[i]||'Guest '+(i-crew.length+1)}</span></button>`;
-  $('crew').innerHTML=crewRows().map(a=>`<div class="crow">${crew.slice(a,a+6).map((_,j)=>tile(a+j)).join('')}</div>`).join('');
+  $('crew').innerHTML=crewRows().map(a=>`<div class="crow">${ORDER.slice(a,a+6).map(tile).join('')}</div>`).join('');
   $('guests').innerHTML=`<div class="crow">${guests.map((_,j)=>tile(crew.length+j)).join('')}</div>`;
   $('stop').hidden=active===null;
 }
-function groupSvg(){return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 ${crewRows().length*230}">`+crew.map((s,i)=>{const r=Math.floor(i/6),n=Math.min(6,crew.length-r*6),x=(6-n)*100+i%6*200,y=r*230;return render(s).replace('<svg ',`<svg x="${x}" y="${y}" width="200" height="200" `)+`<text x="${x+100}" y="${y+218}" text-anchor="middle" font-family="Fredoka,Arial,sans-serif" font-size="24" font-weight="600" fill="#1b1b3a">${LBL[i]}</text>`}).join('')+'</svg>'}
+function groupSvg(){return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 ${crewRows().length*230}">`+ORDER.map((p,i)=>{const r=Math.floor(i/6),n=Math.min(6,crew.length-r*6),x=(6-n)*100+i%6*200,y=r*230;return render(crew[p]).replace('<svg ',`<svg x="${x}" y="${y}" width="200" height="200" `)+`<text x="${x+100}" y="${y+218}" text-anchor="middle" font-family="Fredoka,Arial,sans-serif" font-size="24" font-weight="600" fill="#1b1b3a">${LBL[p]}</text>`}).join('')+'</svg>'}
 
 function tabs(){$('tabs').innerHTML=TABS.map(t=>`<button role="tab" id="t-${t.id}" data-t="${t.id}" aria-selected="${t.id===tab}">${t.label}</button>`).join('')}
 const opt=(k,v,l,vb)=>`<button class="opt${S[k]===v?' on':''}" data-k="${k}" data-v="${v}" aria-pressed="${S[k]===v}">${render({...S,[k]:v},vb)}<span>${l}</span></button>`;
@@ -281,7 +283,7 @@ function dancerSvg(s,c){
 }
 function danceView(){
   const n=crew.length,rows=[[124,.62],[226,.74],[440,.9],[650,1.05]],base=Math.floor(n/4),extra=n%4;let i=0,h='';
-  rows.forEach(([y,sc],r)=>{const c=base+(r<extra?1:0),a=xl(y)+40,b=xr(y)-40;for(let j=0;j<c;j++,i++){const x=c===1?500:r%2?a+(b-a)*j/(c-1):a+(b-a)*(j+.5)/c,[m,t]=MOVES[(i+r)%MOVES.length];h+=`<div class="dancer" style="--x:${(x/10).toFixed(1)}%;--y:${(y/7).toFixed(1)}%;--s:${sc};--z:${r<2?1:3+r};--m:${m};--t:${t};--d:-${(i*.23%1.2).toFixed(2)}s"><div class="dz">${dancerSvg(crew[i],SHIRT[i%SHIRT.length])}</div><b>${LBL[i]}</b></div>`}});
+  rows.forEach(([y,sc],r)=>{const c=base+(r<extra?1:0),a=xl(y)+40,b=xr(y)-40;for(let j=0;j<c;j++,i++){const x=c===1?500:r%2?a+(b-a)*j/(c-1):a+(b-a)*(j+.5)/c,[m,t]=MOVES[(i+r)%MOVES.length];h+=`<div class="dancer" style="--x:${(x/10).toFixed(1)}%;--y:${(y/7).toFixed(1)}%;--s:${sc};--z:${r<2?1:3+r};--m:${m};--t:${t};--d:-${(i*.23%1.2).toFixed(2)}s"><div class="dz">${dancerSvg(crew[ORDER[i]],SHIRT[i%SHIRT.length])}</div><b>${LBL[ORDER[i]]}</b></div>`}});
   const notes=['♪','♫','🎾','♪','♬','🎶'].map((t,j)=>`<span class="note" style="left:${8+j*16}%;animation-delay:${j*.7}s">${t}</span>`).join('');
   $('floor').innerHTML=courtSvg()+netSvg()+h+`<div class="ball"><i></i></div>`+notes;
 }

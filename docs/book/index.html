@@ -169,8 +169,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
       accent: "#1766a6", hi: "#d9f27a", paper: "#f2f8fc",
       place: "D.P.U.tennis academy and pickleball (Indoor)", map: "https://maps.app.goo.gl/PNP74kQ2xC2jojXP8" }
   ];
-  // Same crew and order as LBL in ../emojis/faces.js; keys match docs/emojis/<key>-<px>.png.
+  // Same crew as LBL in ../emojis/faces.js, sorted by name; keys match docs/emojis/<key>-<px>.png.
   var CREW = ["Bank", "Diew", "Zid", "Nine", "Fight", "Moo", "Arm", "Ohm", "Golf", "Prew", "Nat", "Aey", "Harry", "Matas"]
+    .sort(function (a, b) { return a.localeCompare(b, "en"); })
     .map(function (n) { return { key: n.toLowerCase(), name: n }; });
   // Generic guest faces (GUEST0 in ../emojis/faces.js). Unlike everyone else, they can fill several seats (multi).
   var GUESTS = [
