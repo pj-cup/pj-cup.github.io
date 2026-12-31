@@ -1,5 +1,5 @@
 // Fair match schedule for the session card maker. Pure: no page access, same input = same schedule.
-// Schedule.make({players, perMatch: 2|4, courts, minutes, seed, mates, length}) returns
+// Schedule.make({players, perMatch: 2|4, courts, minutes, seed, mates, length, added}) returns
 //   {rounds: [{start, matches: [[sideA, sideB], ...], rest: [...]}], counts, even, length}
 // Players are numbers 0..players-1, start and length are in minutes (start counts from the session start).
 // mates (doubles only): [[a, b], ...], teammates who are always on the same side when both are on court. They rest
@@ -7,6 +7,8 @@
 // When exactly half the players fit on court (8 in doubles on 1 court), taking turns would keep the same two groups
 // for ever, so they cross over: after every 4 matches, half of each group swaps with half of the other.
 // length is optional: minutes per match picked by hand. Without it, the matches share the whole booking equally.
+// added is optional: rounds to put after the ones that fit, each as long as the others. Every added round is planned on
+// its own after all the rounds before it, so adding (or removing) one never changes the rounds in front of it.
 var Schedule = (function () {
   "use strict";
   var TARGET = 20, SHORTEST = 10; // minutes per match: aimed for, and the least an even split may use
@@ -61,17 +63,18 @@ var Schedule = (function () {
     for (var i = 0; i < loose.length; i += 2) teams.push([loose[i], loose[i + 1]]);
     return shuffle(teams, rnd);
   }
-  // first: rounds to keep as they are, for groups that cross over after every first.length rounds.
-  function attempt(o, rounds, rnd, mate, first) {
+  // first: rounds to keep as they are. every: groups cross over after every so many rounds (0 = never).
+  // skip: don't draw random numbers for the kept rounds. Only for added rounds: elsewhere it would change old links.
+  function attempt(o, rounds, rnd, mate, first, every, skip) {
     var n = o.players, half = o.perMatch / 2, places = o.perMatch * o.courts;
     var counts = new Array(n).fill(0), rested = new Array(n).fill(0);
     var partner = table(n), rival = table(n), out = [], cost = 0, all = counts.map(function (_, i) { return i; });
     var last = []; // who played in the round before
     for (var r = 0; r < rounds; r++) {
-      var kept = first && first[r], cross = first && r && r % first.length === 0;
+      var kept = first && first[r], cross = every && r && r % every === 0;
       // Always taking whoever has played least keeps the counts within one of each other.
       var order, split = Infinity;
-      for (var d = 0; d < (mate.length ? 12 : 1) && split; d++) {
+      for (var d = 0; d < (kept && skip ? 0 : mate.length ? 12 : 1) && split; d++) {
         var draw = shuffle(all.slice(), rnd), at = {};
         draw.forEach(function (p, i) { at[p] = i; });
         // Teammates share the earlier place, so they tend to be picked (or rested) together.
@@ -90,7 +93,7 @@ var Schedule = (function () {
       else cost += split * 1e6;
       var on = order.slice(0, places), rest = order.slice(places).sort(function (a, b) { return a - b; });
       var best = null, bestCost = Infinity;
-      for (var k = 0; k < (o.courts > 1 ? 30 : 8); k++) {
+      for (var k = 0; k < (kept && skip ? 0 : o.courts > 1 ? 30 : 8); k++) {
         var ms = [], c = 0, i;
         if (mate.length) {
           var teams = sides(on, mate, rnd);
@@ -113,7 +116,7 @@ var Schedule = (function () {
         m[0].concat(m[1]).forEach(function (p) { counts[p]++; rested[p] = 0; });
       });
       rest.forEach(function (p) { if (rested[p]) cost++; rested[p]++; });
-      out.push({ start: Math.round(r * (o.length || o.minutes / rounds)), matches: best, rest: rest });
+      out.push({ start: Math.round(r * o.each), matches: best, rest: rest });
     }
     return { rounds: out, counts: counts, cost: cost };
   }
@@ -121,21 +124,27 @@ var Schedule = (function () {
     var places = o.perMatch * o.courts;
     var rounds = o.length ? fixedCount(o.players, places, o.minutes, o.length) : roundCount(o.players, places, o.minutes);
     var rnd = random((o.seed || 0) + 1), best = null;
+    o = Object.assign({}, o, { each: o.length || o.minutes / rounds });
     var mate = []; // mate[player] = their fixed teammate
     if (o.perMatch === 4) (o.mates || []).forEach(function (m) { mate[m[0]] = m[1]; mate[m[1]] = m[0]; });
-    function search(first) {
+    function search(first, every, skip) {
       best = null;
       for (var t = 0; t < 300; t++) {
-        var a = attempt(o, rounds, rnd, mate, first);
+        var a = attempt(o, rounds, rnd, mate, first, every, skip);
         if (!best || a.cost < best.cost) best = a;
       }
     }
     search();
     // Two groups taking turns: keep the first 4 matches, then plan the rest again with the groups crossing over.
     var block = 4 / o.courts;
-    if (o.players === 2 * places && rounds > block) search(best.rounds.slice(0, block));
+    var turns = o.players === 2 * places;
+    if (turns && rounds > block) search(best.rounds.slice(0, block), block);
+    for (var i = 0; i < (o.added || 0); i++) {
+      rounds++;
+      search(best.rounds, turns ? block : 0, true);
+    }
     return {
-      rounds: best.rounds, counts: best.counts, length: o.length || o.minutes / rounds,
+      rounds: best.rounds, counts: best.counts, length: o.each,
       even: Math.max.apply(null, best.counts) === Math.min.apply(null, best.counts)
     };
   }
