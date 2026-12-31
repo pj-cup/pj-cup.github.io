@@ -113,6 +113,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .fixer select{width:100%}
 #mcard{aspect-ratio:auto}
 .games{display:grid;gap:8px}
+.more{display:flex;gap:8px;margin-top:8px}
+.more .btn{flex:1}
 .game{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:8px 12px;min-height:52px;cursor:pointer;color:var(--ink)}
 .game i{flex:none;width:36px;height:36px;border:2px solid var(--mute);border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:16px;line-height:1;font-variant-numeric:tabular-nums}
 .game b{flex:1;min-width:0;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
@@ -223,7 +225,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
         <section class="step" aria-labelledby="h-games">
           <h2 id="h-games">Matches</h2>
           <div class="games" id="games"></div>
-          <p class="hint"><b id="games-n" aria-live="polite"></b> Tap a match when it's finished; tap again to undo. Changing the schedule clears the ticks.</p>
+          <div class="more">
+            <button class="btn" id="add" type="button">+ Add match</button>
+            <button class="btn" id="unadd" type="button">Remove last</button>
+          </div>
+          <p class="hint"><b id="games-n" aria-live="polite"></b> Tap a match when it's finished; tap again to undo.</p>
+          <p class="hint">Added matches go at the end, and the others stay as they are. Changing anything else makes a new schedule without the ticks and added matches.</p>
         </section>
         <section class="step" aria-labelledby="h-who">
           <h2 id="h-who">Who's playing</h2>
@@ -333,7 +340,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   // ---- state ----
   function defaults() {
     var t = new Date(); t.setDate(t.getDate() + 1);
-    return { c: "pj", d: isoDate(t), s: 18, e: 20, n: 4, m: [], v: 0, f: "", k: 1, r: 0, a: 0, b: 0, l: 0, w: [], wk: "" };
+    return { c: "pj", d: isoDate(t), s: 18, e: 20, n: 4, m: [], v: 0, f: "", k: 1, r: 0, a: 0, b: 0, l: 0, w: [], g: 0, wk: "" };
   }
   // A team number only counts when exactly two members have it (one may have been removed from the card).
   function tidyTeams(m) {
@@ -350,8 +357,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     });
     return out.sort(function (a, b) { return a[0] - b[0]; });
   }
-  // Everything that decides who plays whom and when. Finished matches (w) only count while this is still the key
-  // they were ticked under (wk): another schedule starts unticked, and undoing the change brings the ticks back.
+  // Everything that decides who plays whom and when. Finished matches (w) and added rounds (g) only count while this is
+  // still the key they were made under (wk): another schedule starts without them, and undoing the change brings them back.
+  // g itself isn't part of the key: added rounds go at the end and leave the others, and their ticks, alone.
   function planKey(st) {
     var ids = st.m.map(function (_, i) { return i; }).filter(function (i) { return !st.m[i].x; });
     var f = format(st, ids.length), h = playHours(st);
@@ -365,7 +373,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     return { per: per, courts: st.k === 2 && n >= per * 2 ? 2 : 1 };
   }
   function finished(st) { return st.w.length && st.wk === planKey(st) ? st.w : []; }
-  var MIN_LEN = 5, STEP = 15;
+  function added(st) { return st.g && st.wk === planKey(st) ? st.g : 0; }
+  // Call before changing w or g: drops what belongs to another schedule.
+  function claimPlan(st) {
+    var key = planKey(st);
+    if (st.wk !== key) { st.w = []; st.g = 0; st.wk = key; }
+  }
+  var MIN_LEN = 5, STEP = 15, MAX_ADDED = 20;
   // Hours the matches are played in, in minutes from midnight: a–b when set by hand, else the booking.
   function playHours(st) { return st.b ? [st.a, st.b] : [st.s * 60, st.e * 60]; }
   function setHours(st, a, b) {
@@ -412,7 +426,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     st.w = (Array.isArray(o.w) ? o.w : []).map(Number).filter(function (n, i, all) {
       return n > 0 && n < 1000 && n % 1 === 0 && all.indexOf(n) === i;
     });
-    if (st.w.length) st.wk = o.wk || planKey(st);
+    // g = rounds added after the ones that fit the hours.
+    var g = parseInt(o.g, 10);
+    if (g > 0) st.g = Math.min(g, MAX_ADDED);
+    if (st.w.length || st.g) st.wk = o.wk || planKey(st);
     return st;
   }
   function fromQuery() {
@@ -427,7 +444,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     });
     return {
       c: q.get("c"), d: q.get("d"), s: h[0], e: h[1], a: ph[0], b: ph[1], n: q.get("n"),
-      v: q.get("v") === "m", f: q.get("f"), k: q.get("k"), r: q.get("r"), l: q.get("l"), w: (q.get("w") || "").split(","),
+      v: q.get("v") === "m", f: q.get("f"), k: q.get("k"), r: q.get("r"), l: q.get("l"), g: q.get("g"), w: (q.get("w") || "").split(","),
       m: (q.get("m") || "").split(",").filter(Boolean).map(function (t, i) {
         var p = t.split("~"), nm = "";
         try { nm = decodeURIComponent(p[2] || ""); } catch (e) {}
@@ -446,16 +463,16 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   // The name is URL-encoded twice ("~" included): URLSearchParams.get() undoes one level, so "," and "~"
   // in a name still can't split the list or the token, and fromQuery() decodes the rest.
   function encName(s) { return encodeURIComponent(encodeURIComponent(s).replace(/~/g, "%7E")); }
-  // Schedule fields are only added when they aren't the default: &v=m&f=s&k=2&r=3&p=1830-2015&l=25&x=2,5&t=1-4,3-6&w=1,2
-  // (p = hours set by hand, x = seats left out, t = seats of fixed teammates, w = finished matches).
+  // Schedule fields are only added when they aren't the default: &v=m&f=s&k=2&r=3&p=1830-2015&l=25&x=2,5&t=1-4,3-6&g=2&w=1,2
+  // (p = hours set by hand, x = seats left out, t = seats of fixed teammates, g = rounds added, w = finished matches).
   function planQuery(st) {
     var x = st.m.map(function (p, i) { return p.x ? i + 1 : 0; }).filter(Boolean);
     var t = teamsOf(st.m).map(function (p) { return (p[0] + 1) + "-" + (p[1] + 1); });
-    var w = finished(st);
+    var w = finished(st), g = added(st);
     return (st.v ? "&v=m" : "") + (st.f ? "&f=" + st.f : "") + (st.k === 2 ? "&k=2" : "") +
       (st.r ? "&r=" + st.r : "") + (st.b ? "&p=" + (hm(st.a) + "-" + hm(st.b)).replace(/:/g, "") : "") + (st.l ? "&l=" + st.l : "") + (x.length ? "&x=" + x.join(",") : "") +
       (t.length ? "&t=" + t.join(",") : "") +
-      (w.length ? "&w=" + w.join(",") : "");
+      (g ? "&g=" + g : "") + (w.length ? "&w=" + w.join(",") : "");
   }
   function toQuery(st) {
     return "?c=" + st.c + "&d=" + st.d + "&h=" + st.s + "-" + st.e + "&n=" + st.n +
@@ -877,8 +894,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     var teams = per === 4 ? teamsOf(S.m).filter(function (t) { return !S.m[t[0]].x && !S.m[t[1]].x; }) : [];
     var mates = teams.map(function (t) { return [ids.indexOf(t[0]), ids.indexOf(t[1])]; });
     var hours = playHours(S), time = hours[1] - hours[0];
+    var more = added(S);
     var p = Schedule.make({ players: ids.length, perMatch: per, courts: courts, minutes: time, seed: S.r, mates: mates,
-      length: Math.min(S.l, time) });
+      length: Math.min(S.l, time), added: more });
     function seat_(i) { return ids[i]; }
     p.rounds.forEach(function (r) {
       r.rest = r.rest.map(seat_);
@@ -895,7 +913,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
       p.extra = "No match: " + ids.filter(function (i) { return !played[i]; }).map(seatName).join(", ");
     }
     var len = Math.floor(p.length), spare = Math.round(time - p.rounds.length * p.length);
-    p.info = p.rounds.length + (p.rounds.length === 1 ? " round" : " rounds") + " of " + (len === p.length ? "" : "about ") + len + " min" + (spare ? " · " + spare + " min spare" : "");
+    // Added matches may run past the hours, so say when they would end.
+    p.info = p.rounds.length + (p.rounds.length === 1 ? " round" : " rounds") + " of " + (len === p.length ? "" : "about ") + len + " min" + (more ? " · " + more * courts + " added" : "") +
+      (spare > 0 ? " · " + spare + " min spare" : spare < 0 ? " · ends about " + hm((hours[1] - spare) % 1440) : "");
+    p.added = more;
     p.total = p.rounds.length * courts;
     markDone(p);
     return p;
@@ -935,13 +956,29 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   $("games").addEventListener("click", function (e) {
     var b = e.target.closest("[data-w]"); if (!b) return;
     var n = +b.dataset.w, was = plan.done.indexOf(n) >= 0;
+    claimPlan(S);
     S.w = was ? plan.done.filter(function (x) { return x !== n; }) : plan.done.concat(n).sort(function (x, y) { return x - y; });
-    S.wk = planKey(S);
     saved_();
     // Same schedule, so only the ticks and the image change.
     markDone(plan);
     syncTicks(plan);
     renderPlan(plan);
+  });
+  // Both keep every other match, and its tick, as it is.
+  $("add").addEventListener("click", function () {
+    claimPlan(S);
+    if (S.g >= MAX_ADDED) { toast("That's the most you can add."); return; }
+    S.g++;
+    saved_(); syncPlan();
+  });
+  $("unadd").addEventListener("click", function () {
+    var left = plan.total - plan.courts;
+    claimPlan(S);
+    if (!S.g) return;
+    S.g--;
+    S.w = S.w.filter(function (n) { return n <= left; });
+    saved_(); syncPlan();
+    if (!S.g) $("add").focus(); // this button is hidden now
   });
   function syncPlan() {
     if (S.m.filter(function (p) { return !p.x; }).length < 2) S.m.forEach(function (p) { delete p.x; });
@@ -962,7 +999,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     $("len").max = h[1] - h[0];
     $("len-auto").hidden = !S.l;
     $("fair").textContent = p.fair;
-    $("fair-sub").textContent = planWhen() + " · " + p.info + (p.extra ? ". There isn't time for an even split. " + p.extra + "." : "");
+    $("fair-sub").textContent = planWhen() + " · " + p.info + (p.extra ? (p.added ? ". " : ". There isn't time for an even split. ") + p.extra + "." : "");
+    $("add").textContent = p.courts > 1 ? "+ Add " + p.courts + " matches" : "+ Add match";
+    $("unadd").textContent = p.courts > 1 ? "Remove last " + p.courts : "Remove last";
+    $("unadd").hidden = !p.added;
     $("who").innerHTML = S.m.map(function (m, i) {
       return '<button type="button" class="mate' + (m.x ? "" : " on") + (m.o ? " open" : "") + '" data-i="' + i + '" aria-pressed="' + !m.x + '"><img src="' +
         faceSrc(m.k, 128, m) + '" alt="">' + esc(seatName(i)) + "<small>" + (m.x ? "out" : plural(p.played[i])) + "</small></button>";
