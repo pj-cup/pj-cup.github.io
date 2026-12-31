@@ -90,7 +90,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .len{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;font-weight:600;font-size:15px}
 .len input{width:84px}
 .len input,.len select{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px;font-size:16px;color:var(--ink)}
-.len small{font-weight:500;font-size:14px;color:var(--mute)}
 .len .btn{min-height:44px;padding:6px 14px;font-size:14px}
 .fair{font-size:19px;font-weight:700;margin:16px 0 0;line-height:1.3}
 .who{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}
@@ -201,9 +200,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
             <button class="btn" id="shuffle" type="button">Shuffle</button>
           </div>
           <div class="len">
-            <label for="from">From</label> <select id="from" aria-describedby="hours-note"></select>
-            <label for="to">to</label> <select id="to" aria-describedby="hours-note"></select>
-            <small id="hours-note">Same as the booking</small>
+            <label for="from">From</label> <select id="from"></select>
+            <label for="to">to</label> <select id="to"></select>
             <button class="btn" id="hours-auto" type="button">Reset</button>
           </div>
           <div class="len">
@@ -923,7 +921,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     var h = playHours(S);
     $("from").value = h[0]; $("to").value = h[1];
     Array.prototype.forEach.call($("to").options, function (o) { o.disabled = +o.value <= h[0]; });
-    $("hours-note").hidden = !!S.b; $("hours-auto").hidden = !S.b;
+    $("hours-auto").hidden = !S.b;
     $("len").max = h[1] - h[0];
     $("len-auto").hidden = !S.l;
     $("fair").textContent = p.fair;
