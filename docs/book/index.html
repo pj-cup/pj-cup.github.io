@@ -75,7 +75,14 @@ input[type=date],select{background:var(--soft);border:1px solid var(--line);bord
 .preview canvas{width:100%;height:auto;border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.18);background:var(--card);aspect-ratio:1080/1350}
 .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .btn{display:flex;align-items:center;justify-content:center;min-width:0;text-align:center;text-decoration:none;border-radius:12px;padding:10px 12px;min-height:48px;line-height:1.2;font-weight:700;cursor:pointer;background:var(--soft);border:1px solid var(--line);overflow-wrap:anywhere}
-#share,#cal{grid-column:1/-1}
+#share,#mshare,#mqr{grid-column:1/-1}
+/* The code stays black on white in dark mode too, or many cameras can't read it. */
+.qr{width:min(92vw,520px,calc(100dvh - 190px));min-width:min(92vw,280px);max-height:96dvh;border:0;border-radius:20px;padding:16px;background:var(--card);color:var(--ink);text-align:center}
+.qr::backdrop{background:rgba(0,0,0,.6)}
+.qr h2{font-size:20px;line-height:1.2;margin:0}
+.qr p{margin:4px 0 12px;color:var(--mute);font-size:15px}
+.qr canvas{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:12px;background:#fff}
+.qr .btn{width:100%;margin-top:12px}
 .btn.primary{background:var(--accent);color:#fff;border-color:transparent}
 .btn:disabled{opacity:.5;cursor:progress}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:600;opacity:0;transition:.25s;pointer-events:none}
@@ -184,6 +191,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
         <button class="btn primary" id="share" type="button">Share image</button>
         <button class="btn" id="save" type="button">Download</button>
         <button class="btn" id="link" type="button">Copy link</button>
+        <button class="btn" id="qr" type="button">QR code</button>
         <a class="btn" id="cal" target="_blank" rel="noopener">Add to Google Calendar</a>
       </div>
     </aside>
@@ -236,18 +244,26 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
       <aside class="preview after" aria-label="Schedule image">
         <canvas id="mcard" width="1080" height="1350" role="img" aria-label="Match schedule preview"></canvas>
         <div class="actions">
-          <button class="btn primary" id="mshare" type="button" style="grid-column:1/-1">Share image</button>
+          <button class="btn primary" id="mshare" type="button">Share image</button>
           <button class="btn" id="msave" type="button">Download</button>
           <button class="btn" id="mlink" type="button">Copy link</button>
+          <button class="btn" id="mqr" type="button">QR code</button>
         </div>
       </aside>
     </div>
   </div>
 </div>
+<dialog class="qr" id="qrdlg" aria-labelledby="qr-t">
+  <h2 id="qr-t">Scan to open</h2>
+  <p id="qr-sub"></p>
+  <canvas id="qr-c" role="img" aria-label="QR code with the link to this session"></canvas>
+  <button class="btn" id="qr-x" type="button">Close</button>
+</dialog>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="../emojis/faces.js"></script>
 <script src="schedule.js"></script>
+<script src="qr.js"></script>
 <script>
 (function () {
   "use strict";
@@ -828,6 +844,27 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   });
   $("save").addEventListener("click", function () { withBlob(function (b) { download(b, fileName()); }); });
   $("link").addEventListener("click", copyLink);
+  // The same link as "Copy link", as a QR code for a phone camera. From the schedule it opens the schedule.
+  function showQr() {
+    var code = QR.make(cardUrl());
+    if (!code) { toast("This link is too long for a QR code. Use Copy link."); return; }
+    var margin = 4, n = code.length + margin * 2, px = Math.ceil(1040 / n), cv = $("qr-c"), ctx = cv.getContext("2d");
+    cv.width = cv.height = n * px;
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, n * px, n * px);
+    ctx.fillStyle = "#000";
+    code.forEach(function (row, y) {
+      row.forEach(function (on, x) { if (on) ctx.fillRect((x + margin) * px, (y + margin) * px, px, px); });
+    });
+    $("qr-sub").textContent = court().name + " · " + (S.v ? planWhen() : whenLine());
+    $("qrdlg").showModal();
+  }
+  $("qr").addEventListener("click", showQr);
+  $("mqr").addEventListener("click", showQr);
+  $("qr-x").addEventListener("click", function () { $("qrdlg").close(); });
+  $("qrdlg").addEventListener("click", function (e) { // a tap outside the box
+    var r = this.getBoundingClientRect();
+    if (e.target === this && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) this.close();
+  });
 
   // ---- match schedule ----
   var MW = 1080, mtoken = 0, mblob = null, mbusy = null;
