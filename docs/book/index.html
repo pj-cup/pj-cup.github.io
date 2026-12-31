@@ -88,7 +88,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .ctl .seg button{min-height:44px;padding:6px 16px;font-size:15px}
 .ctl .seg button:disabled{opacity:.35;cursor:default}
 .len{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;font-weight:600;font-size:15px}
-.len input{width:84px;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px;font-size:16px;color:var(--ink)}
+.len input{width:84px}
+.len input,.len select{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px;font-size:16px;color:var(--ink)}
 .len small{font-weight:500;font-size:14px;color:var(--mute)}
 .len .btn{min-height:44px;padding:6px 14px;font-size:14px}
 .fair{font-size:19px;font-weight:700;margin:16px 0 0;line-height:1.3}
@@ -107,10 +108,16 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #mcard{aspect-ratio:auto}
 .games{display:grid;gap:8px}
 .game{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:8px 12px;min-height:52px;cursor:pointer;color:var(--ink)}
-.game i{flex:none;width:26px;height:26px;border:2px solid var(--mute);border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:15px;line-height:1;color:transparent}
+.game i{flex:none;width:36px;height:36px;border:2px solid var(--mute);border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:16px;line-height:1;font-variant-numeric:tabular-nums}
 .game b{flex:1;min-width:0;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.game b span{color:var(--mute);font-weight:500;font-size:.85em;margin:0 3px}
 .game small{flex:none;font-size:13px;font-weight:600;color:var(--mute);text-align:right}
-.game[aria-pressed=true] i{background:var(--accent);border-color:var(--accent);color:#fff}
+.game small.next{display:none;background:var(--ball);color:#14201a;border-radius:99px;padding:3px 9px;font-weight:800}
+.game.up{border-color:var(--ball);background:color-mix(in srgb,var(--ball) 14%,var(--soft))}
+.game.up small.next{display:block}
+/* The number stays in the button's name for screen readers; only the tick is seen. */
+.game[aria-pressed=true] i{background:var(--accent);border-color:var(--accent);color:#fff;font-size:0}
+.game[aria-pressed=true] i::after{content:"✓";content:"✓" / "";font-size:18px}
 .game[aria-pressed=true] b{color:var(--mute);text-decoration:line-through}
 @media (max-width:820px){
   .app{grid-template-columns:1fr}
@@ -194,10 +201,15 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
             <button class="btn" id="shuffle" type="button">Shuffle</button>
           </div>
           <div class="len">
+            <label for="from">From</label> <select id="from" aria-describedby="hours-note"></select>
+            <label for="to">to</label> <select id="to" aria-describedby="hours-note"></select>
+            <small id="hours-note">Same as the booking</small>
+            <button class="btn" id="hours-auto" type="button">Reset</button>
+          </div>
+          <div class="len">
             <label for="len">Time per match</label>
-            <input type="number" id="len" inputmode="numeric" min="5" step="1" aria-describedby="len-note"> min
-            <small id="len-note">Calculated</small>
-            <button class="btn" id="len-auto" type="button">Use calculated</button>
+            <input type="number" id="len" inputmode="numeric" min="5" step="1"> min
+            <button class="btn" id="len-auto" type="button">Auto</button>
           </div>
           <p class="fair" id="fair" aria-live="polite"></p>
           <p class="hint" id="fair-sub"></p>
@@ -284,6 +296,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   function $(id) { return document.getElementById(id); }
   function pad(n) { return (n < 10 ? "0" : "") + n; }
   function hh(h) { return pad(h) + ":00"; }
+  function hm(min) { return pad(Math.floor(min / 60)) + ":" + pad(min % 60); }
   function isoDate(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
   function emojiSrc(key, px) { return "../emojis/" + key + "-" + px + ".png"; }
   // A custom guest's face as link text. A seat from someone else's link carries its own face in p.f, so
@@ -306,7 +319,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   // ---- state ----
   function defaults() {
     var t = new Date(); t.setDate(t.getDate() + 1);
-    return { c: "pj", d: isoDate(t), s: 18, e: 20, n: 4, m: [], v: 0, f: "", k: 1, r: 0, l: 0, w: [], wk: "" };
+    return { c: "pj", d: isoDate(t), s: 18, e: 20, n: 4, m: [], v: 0, f: "", k: 1, r: 0, a: 0, b: 0, l: 0, w: [], wk: "" };
   }
   // A team number only counts when exactly two members have it (one may have been removed from the card).
   function tidyTeams(m) {
@@ -327,8 +340,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   // they were ticked under (wk): another schedule starts unticked, and undoing the change brings the ticks back.
   function planKey(st) {
     var ids = st.m.map(function (_, i) { return i; }).filter(function (i) { return !st.m[i].x; });
-    var f = format(st, ids.length);
-    return [st.c, st.d, st.e - st.s, f.per, f.courts, st.r, st.l, ids.map(function (i) { return st.m[i].k; }).join(","),
+    var f = format(st, ids.length), h = playHours(st);
+    return [st.c, st.d, (h[1] - h[0]) / 60, f.per, f.courts, st.r, st.l, ids.map(function (i) { return st.m[i].k; }).join(","),
       f.per === 4 ? teamsOf(st.m).filter(function (t) { return !st.m[t[0]].x && !st.m[t[1]].x; })
         .map(function (t) { return ids.indexOf(t[0]) + "-" + ids.indexOf(t[1]); }).join(",") : ""].join("|");
   }
@@ -338,7 +351,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     return { per: per, courts: st.k === 2 && n >= per * 2 ? 2 : 1 };
   }
   function finished(st) { return st.w.length && st.wk === planKey(st) ? st.w : []; }
-  var MIN_LEN = 5;
+  var MIN_LEN = 5, STEP = 15;
+  // Hours the matches are played in, in minutes from midnight: a–b when set by hand, else the booking.
+  function playHours(st) { return st.b ? [st.a, st.b] : [st.s * 60, st.e * 60]; }
+  function setHours(st, a, b) {
+    var ok = a % STEP === 0 && b % STEP === 0 && a >= FIRST_HOUR * 60 && a < b && b <= LAST_HOUR * 60;
+    if (ok && (a !== st.s * 60 || b !== st.e * 60)) { st.a = a; st.b = b; } else st.a = st.b = 0;
+  }
   function clean(o) {
     var st = defaults();
     if (!o) return st;
@@ -365,13 +384,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     });
     tidyTeams(st.m);
     // Match schedule: v = its view is open, f = format picked ("" = automatic), k = courts, r = shuffle number,
-    // l = minutes per match set by hand (0 = calculated from the hours and players).
+    // a and b = from and to set by hand (0 = the booked hours), l = minutes per match set by hand (0 = calculated from the hours and players).
     // Members with x are left out of the schedule but keep their seat. Two members with the same t are fixed teammates.
     st.v = o.v && st.m.length > 1 ? 1 : 0;
     if (o.f === "d" || o.f === "s") st.f = o.f;
     if (+o.k === 2) st.k = 2;
     var sh = parseInt(o.r, 10);
     if (sh > 0 && sh < 10000) st.r = sh;
+    setHours(st, +o.a, +o.b);
     var len = parseInt(o.l, 10);
     if (len >= MIN_LEN && len <= (LAST_HOUR - FIRST_HOUR) * 60) st.l = len;
     // w = finished matches, numbered from 1 round by round. A link has no wk: its ticks belong to its own schedule.
@@ -384,13 +404,15 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   function fromQuery() {
     var q = new URLSearchParams(location.search);
     if (!q.has("c") && !q.has("d") && !q.has("m")) return null;
-    var h = (q.get("h") || "").split("-"), out = (q.get("x") || "").split(",");
+    var h = (q.get("h") || "").split("-"), ph = (q.get("p") || "").split("-").map(function (t) {
+      return /^\d{4}$/.test(t) ? +t.slice(0, 2) * 60 + +t.slice(2) : 0;
+    }), out = (q.get("x") || "").split(",");
     var team = {};
     (q.get("t") || "").split(",").forEach(function (t, i) {
       t.split("-").forEach(function (seat) { if (seat && !team[seat]) team[seat] = i + 1; });
     });
     return {
-      c: q.get("c"), d: q.get("d"), s: h[0], e: h[1], n: q.get("n"),
+      c: q.get("c"), d: q.get("d"), s: h[0], e: h[1], a: ph[0], b: ph[1], n: q.get("n"),
       v: q.get("v") === "m", f: q.get("f"), k: q.get("k"), r: q.get("r"), l: q.get("l"), w: (q.get("w") || "").split(","),
       m: (q.get("m") || "").split(",").filter(Boolean).map(function (t, i) {
         var p = t.split("~"), nm = "";
@@ -410,14 +432,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   // The name is URL-encoded twice ("~" included): URLSearchParams.get() undoes one level, so "," and "~"
   // in a name still can't split the list or the token, and fromQuery() decodes the rest.
   function encName(s) { return encodeURIComponent(encodeURIComponent(s).replace(/~/g, "%7E")); }
-  // Schedule fields are only added when they aren't the default: &v=m&f=s&k=2&r=3&l=25&x=2,5&t=1-4,3-6&w=1,2
-  // (x = seats left out, t = seats of fixed teammates, w = finished matches).
+  // Schedule fields are only added when they aren't the default: &v=m&f=s&k=2&r=3&p=1830-2015&l=25&x=2,5&t=1-4,3-6&w=1,2
+  // (p = hours set by hand, x = seats left out, t = seats of fixed teammates, w = finished matches).
   function planQuery(st) {
     var x = st.m.map(function (p, i) { return p.x ? i + 1 : 0; }).filter(Boolean);
     var t = teamsOf(st.m).map(function (p) { return (p[0] + 1) + "-" + (p[1] + 1); });
     var w = finished(st);
     return (st.v ? "&v=m" : "") + (st.f ? "&f=" + st.f : "") + (st.k === 2 ? "&k=2" : "") +
-      (st.r ? "&r=" + st.r : "") + (st.l ? "&l=" + st.l : "") + (x.length ? "&x=" + x.join(",") : "") +
+      (st.r ? "&r=" + st.r : "") + (st.b ? "&p=" + (hm(st.a) + "-" + hm(st.b)).replace(/:/g, "") : "") + (st.l ? "&l=" + st.l : "") + (x.length ? "&x=" + x.join(",") : "") +
       (t.length ? "&t=" + t.join(",") : "") +
       (w.length ? "&w=" + w.join(",") : "");
   }
@@ -457,6 +479,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     // A court with nothing saved yet keeps the current session.
     if (p) {
       var q = clean({ c: c, d: p.d || S.d, s: p.s || S.s, e: p.e || S.e, n: p.n, m: p.m });
+      if (q.s !== S.s || q.e !== S.e) S.a = S.b = 0;
       S.d = q.d; S.s = q.s; S.e = q.e; S.n = q.n; S.m = q.m;
     }
   }
@@ -502,9 +525,17 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     for (h = FIRST_HOUR + 1; h <= LAST_HOUR; h++) e += '<option value="' + h + '">' + hh(h) + "</option>";
     $("start").innerHTML = s; $("end").innerHTML = e;
     $("start").addEventListener("change", function () {
-      S.s = +this.value; if (S.e <= S.s) S.e = S.s + 1; changed();
+      S.s = +this.value; if (S.e <= S.s) S.e = S.s + 1; S.a = S.b = 0; changed();
     });
-    $("end").addEventListener("change", function () { S.e = +this.value; changed(); });
+    $("end").addEventListener("change", function () { S.e = +this.value; S.a = S.b = 0; changed(); });
+    // The schedule's own hours, in steps of STEP minutes. Changing the booked hours resets them.
+    var from = "", to = "";
+    for (var t = FIRST_HOUR * 60; t <= LAST_HOUR * 60; t += STEP) {
+      var opt = '<option value="' + t + '">' + hm(t) + "</option>";
+      if (t < LAST_HOUR * 60) from += opt;
+      if (t > FIRST_HOUR * 60) to += opt;
+    }
+    $("from").innerHTML = from; $("to").innerHTML = to;
     $("date").addEventListener("change", function () { if (this.value) { S.d = this.value; changed(); } });
   }
   function buildCrew() {
@@ -596,6 +627,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     return { day: DAYS[d.getDay()], date: d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear() };
   }
   function hoursText() { var n = S.e - S.s; return n + (n === 1 ? " hour" : " hours"); }
+  // The same line for the schedule, with its own hours.
+  function planTimes() { return playHours(S).map(hm).join("–"); }
+  function planWhen() {
+    var dp = dateParts(), h = playHours(S), n = h[1] - h[0], hr = Math.floor(n / 60), min = n % 60;
+    return dp.day.slice(0, 3) + " " + dp.date + " · " + planTimes() + " · " +
+      [hr ? hr + (hr === 1 ? " hour" : " hours") : "", min ? min + " min" : ""].filter(Boolean).join(" ");
+  }
   function whenLine() { var dp = dateParts(); return dp.day.slice(0, 3) + " " + dp.date + " · " + hh(S.s) + "–" + hh(S.e) + " · " + hoursText(); }
   function counts() {
     var fixed = S.m.filter(function (p) { return !p.o; }).length;
@@ -795,7 +833,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
   // ---- match schedule ----
   var MW = 1080, mtoken = 0, mblob = null, mbusy = null;
-  function clock(min) { min += S.s * 60; return pad(Math.floor(min / 60)) + ":" + pad(min % 60); }
   function plural(n) { return n + (n === 1 ? " match" : " matches"); }
   // The current schedule, with players as seat numbers (positions in S.m).
   function makePlan() {
@@ -804,9 +841,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     // Teams with someone left out are ignored until that player is back.
     var teams = per === 4 ? teamsOf(S.m).filter(function (t) { return !S.m[t[0]].x && !S.m[t[1]].x; }) : [];
     var mates = teams.map(function (t) { return [ids.indexOf(t[0]), ids.indexOf(t[1])]; });
-    var booked = (S.e - S.s) * 60;
-    var p = Schedule.make({ players: ids.length, perMatch: per, courts: courts, minutes: booked, seed: S.r, mates: mates,
-      length: Math.min(S.l, booked) });
+    var hours = playHours(S), time = hours[1] - hours[0];
+    var p = Schedule.make({ players: ids.length, perMatch: per, courts: courts, minutes: time, seed: S.r, mates: mates,
+      length: Math.min(S.l, time) });
     function seat_(i) { return ids[i]; }
     p.rounds.forEach(function (r) {
       r.rest = r.rest.map(seat_);
@@ -818,11 +855,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     var hi = Math.max.apply(null, p.counts), lo = Math.min.apply(null, p.counts);
     p.fair = p.even ? "Everyone plays " + plural(hi) : "Everyone plays " + lo + " or " + plural(hi);
     p.extra = p.even ? "" : "One more match: " + ids.filter(function (i) { return played[i] === hi; }).map(seatName).join(", ");
-    if (!lo) { // only when matches are too long for the booking
+    if (!lo) { // only when matches are too long for the hours
       p.fair = "Not enough time for everyone to play";
       p.extra = "No match: " + ids.filter(function (i) { return !played[i]; }).map(seatName).join(", ");
     }
-    var len = Math.floor(p.length), spare = Math.round(booked - p.rounds.length * p.length);
+    var len = Math.floor(p.length), spare = Math.round(time - p.rounds.length * p.length);
     p.info = p.rounds.length + (p.rounds.length === 1 ? " round" : " rounds") + " of " + (len === p.length ? "" : "about ") + len + " min" + (spare ? " · " + spare + " min spare" : "");
     p.total = p.rounds.length * courts;
     markDone(p);
@@ -835,17 +872,30 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     p.tally = p.done.length + " of " + p.total + " finished";
   }
   function isDone(p, round, k) { return p.done.indexOf(matchNo(p, round, k)) >= 0; }
+  // The first unfinished match on each court.
+  function isNext(p, round, k) {
+    for (var n = 0; n < round; n++) if (!isDone(p, n, k)) return false;
+    return !isDone(p, round, k);
+  }
   var plan = null; // the schedule on screen
-  function syncGames(p) {
+  // Ticks and "Next" labels, changed in place so the tapped button keeps the focus.
+  function syncTicks(p) {
     $("games-n").textContent = p.tally + ".";
+    Array.prototype.forEach.call($("games").children, function (b, i) {
+      var n = Math.floor(i / p.courts), k = i % p.courts;
+      b.setAttribute("aria-pressed", isDone(p, n, k));
+      b.classList.toggle("up", isNext(p, n, k));
+    });
+  }
+  function syncGames(p) {
     $("games").innerHTML = p.rounds.map(function (r, n) {
       return r.matches.map(function (m, k) {
         var sides = m.map(function (ids) { return esc(ids.map(seatName).join(" + ")); });
-        return '<button type="button" class="game" data-w="' + matchNo(p, n, k) + '" aria-pressed="' + isDone(p, n, k) +
-          '"><i aria-hidden="true">✓</i><b>' + sides.join(" vs ") + "</b><small>" + clock(r.start) +
-          (p.courts > 1 ? "<br>Court " + (k + 1) : "") + "</small></button>";
+        return '<button type="button" class="game" data-w="' + matchNo(p, n, k) + '"><i>' + matchNo(p, n, k) + "</i><b>" +
+          sides.join(' <span>vs</span> ') + '</b><small class="next">Next</small>' + (p.courts > 1 ? "<small>Court " + (k + 1) + "</small>" : "") + "</button>";
       }).join("");
     }).join("");
+    syncTicks(p);
   }
   $("games").addEventListener("click", function (e) {
     var b = e.target.closest("[data-w]"); if (!b) return;
@@ -855,8 +905,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     saved_();
     // Same schedule, so only the ticks and the image change.
     markDone(plan);
-    b.setAttribute("aria-pressed", !was);
-    $("games-n").textContent = plan.tally + ".";
+    syncTicks(plan);
     renderPlan(plan);
   });
   function syncPlan() {
@@ -871,10 +920,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
       b.disabled = b.dataset.n === "2" && p.ids.length < p.per * 2;
     });
     $("len").value = Math.floor(p.length);
-    $("len").max = (S.e - S.s) * 60;
-    $("len-note").hidden = !!S.l; $("len-auto").hidden = !S.l;
+    var h = playHours(S);
+    $("from").value = h[0]; $("to").value = h[1];
+    Array.prototype.forEach.call($("to").options, function (o) { o.disabled = +o.value <= h[0]; });
+    $("hours-note").hidden = !!S.b; $("hours-auto").hidden = !S.b;
+    $("len").max = h[1] - h[0];
+    $("len-auto").hidden = !S.l;
     $("fair").textContent = p.fair;
-    $("fair-sub").textContent = whenLine() + " · " + p.info + (p.extra ? ". There isn't time for an even split. " + p.extra + "." : "");
+    $("fair-sub").textContent = planWhen() + " · " + p.info + (p.extra ? ". There isn't time for an even split. " + p.extra + "." : "");
     $("who").innerHTML = S.m.map(function (m, i) {
       return '<button type="button" class="mate' + (m.x ? "" : " on") + (m.o ? " open" : "") + '" data-i="' + i + '" aria-pressed="' + !m.x + '"><img src="' +
         faceSrc(m.k, 128, m) + '" alt="">' + esc(seatName(i)) + "<small>" + (m.x ? "out" : plural(p.played[i])) + "</small></button>";
@@ -941,8 +994,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     ctx.fillText(text, x, y);
   }
   function drawPlan(off, p, banner, faces) {
-    var c = court(), dp = dateParts(), BH = 250, ROW = 92, foot = 96, resting = p.rounds[0].rest.length > 0;
-    var block = p.courts * ROW + (resting ? 36 : 0) + 22, top = BH + (p.extra ? 184 : 142);
+    var c = court(), dp = dateParts(), BH = 250, ROW = 92, foot = 96;
+    var block = p.courts * ROW + 22, top = BH + (p.extra ? 184 : 142);
     var height = Math.max(1350, top + p.rounds.length * block + foot + 16);
     // Spare height goes between the rounds.
     var step = Math.min(block + 40, (height - top - foot - 16) / p.rounds.length);
@@ -953,22 +1006,31 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     ctx.fillStyle = banner ? "rgba(0,0,0,.58)" : c.accent; ctx.fillRect(0, 0, MW, BH);
     ctx.fillStyle = c.hi; font(ctx, 700, 28); spaced(ctx, 6); ctx.fillText("MATCH SCHEDULE", 64, 76); spaced(ctx, 0);
     ctx.fillStyle = "#fff"; fitText(ctx, c.name, 62, 148, MW - 128, 800, 68);
-    font(ctx, 600, 34); ctx.fillText(dp.day.slice(0, 3) + " " + dp.date + " · " + hh(S.s) + "–" + hh(S.e), 64, 206);
+    font(ctx, 600, 34); ctx.fillText(dp.day.slice(0, 3) + " " + dp.date + " · " + planTimes(), 64, 206);
     ctx.fillStyle = "#14201a"; fitText(ctx, p.fair, 64, BH + 66, MW - 128, 800, 44);
     ctx.fillStyle = "#5b6a62";
     fitText(ctx, (p.per === 4 ? "Doubles" : "Singles") + " · " + p.info + (p.done.length ? " · " + p.tally : ""), 64, BH + 108, MW - 128, 600, 28);
     if (p.extra) fitText(ctx, p.extra, 64, BH + 150, MW - 128, 600, 26);
-    var x0 = 204, vs = 60, sideW = (MW - 64 - x0 - vs) / 2;
+    var x0 = 176, vs = 60, sideW = (MW - 64 - x0 - vs) / 2;
     p.rounds.forEach(function (r, n) {
       var y = top + n * step;
       ctx.fillStyle = "rgba(20,32,26,.12)"; ctx.fillRect(64, y, MW - 128, 2);
       // Finished matches are faded, with a tick in place of "vs".
-      ctx.globalAlpha = r.matches.every(function (_, k) { return isDone(p, n, k); }) ? .4 : 1;
-      ctx.fillStyle = c.accent; font(ctx, 800, 40); ctx.fillText(clock(r.start), 64, y + 62);
       r.matches.forEach(function (m, k) {
         var ry = y + 10 + k * ROW, over = isDone(p, n, k), dim = over ? .4 : 1;
+        // The next match on each court gets a tinted row.
+        if (isNext(p, n, k)) {
+          ctx.save(); ctx.globalAlpha = .13; ctx.fillStyle = c.accent;
+          rr(ctx, 44, ry, MW - 88, ROW - 6, 20); ctx.fill(); ctx.restore();
+        }
         ctx.globalAlpha = dim;
-        if (p.courts > 1) { ctx.fillStyle = "#5b6a62"; font(ctx, 600, 20); ctx.fillText("Court " + (k + 1), 64, k ? ry + 50 : ry + 80); }
+        // The match number is a round badge, smaller when the court goes under it.
+        var br = p.courts > 1 ? 28 : 34, by = p.courts > 1 ? ry + 33 : ry + 42;
+        ctx.fillStyle = c.accent; ctx.beginPath(); ctx.arc(100, by, br, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#fff"; font(ctx, 800, p.courts > 1 ? 32 : 38); ctx.textAlign = "center";
+        ctx.fillText(matchNo(p, n, k), 100, by + (p.courts > 1 ? 11 : 13));
+        if (p.courts > 1) { ctx.fillStyle = "#5b6a62"; font(ctx, 600, 20); ctx.fillText("Court " + (k + 1), 100, ry + 80); }
+        ctx.textAlign = "left";
         m.forEach(function (ids, s) {
           var w = sideW / ids.length;
           ids.forEach(function (id, j) {
@@ -991,11 +1053,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
           ctx.fillText("vs", mx, ry + 50); ctx.textAlign = "left";
         }
       });
-      ctx.globalAlpha = 1;
-      if (r.rest.length) {
-        ctx.fillStyle = "#5b6a62";
-        fitText(ctx, "Resting: " + r.rest.map(seatName).join(", "), x0, y + 10 + p.courts * ROW + 22, MW - 64 - x0, 500, 25);
-      }
     });
     ctx.fillStyle = c.accent; ctx.fillRect(0, height - foot, MW, foot);
     ctx.fillStyle = "#fff"; font(ctx, 800, 30); spaced(ctx, 4); ctx.fillText("PJ CUP", 64, height - 38); spaced(ctx, 0);
@@ -1006,9 +1063,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   function planText(p) {
     function names(ids) { return ids.map(seatName).join(" and "); }
     return p.rounds.map(function (r, n) {
-      return clock(r.start) + " " + r.matches.map(function (m, c) {
-        return (p.courts > 1 ? "Court " + (c + 1) + ": " : "") + names(m[0]) + " vs " + names(m[1]) + (isDone(p, n, c) ? " (finished)" : "");
-      }).join(", ") + (r.rest.length ? ", resting: " + r.rest.map(seatName).join(", ") : "");
+      return r.matches.map(function (m, c) {
+        return "Match " + matchNo(p, n, c) + ", " + (p.courts > 1 ? "Court " + (c + 1) + ": " : "") + names(m[0]) + " vs " + names(m[1]) + (isDone(p, n, c) ? " (finished)" : isNext(p, n, c) ? " (next)" : "");
+      }).join(", ");
     }).join(". ");
   }
   function renderPlan(p) {
@@ -1056,9 +1113,16 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     saved_(); syncPlan();
     if (i !== undefined) $("who").children[i].focus(); // the list was rebuilt
   });
+  $("from").addEventListener("change", function () {
+    var a = +this.value, b = playHours(S)[1];
+    setHours(S, a, b > a ? b : Math.min(a + 60, LAST_HOUR * 60));
+    saved_(); syncPlan();
+  });
+  $("to").addEventListener("change", function () { setHours(S, playHours(S)[0], +this.value); saved_(); syncPlan(); });
+  $("hours-auto").addEventListener("click", function () { S.a = S.b = 0; saved_(); syncPlan(); $("from").focus(); });
   // On change, not on every key: "2" on the way to "25" isn't a match length.
   $("len").addEventListener("change", function () {
-    var n = Math.round(+this.value), max = (S.e - S.s) * 60;
+    var n = Math.round(+this.value), h = playHours(S), max = h[1] - h[0];
     // Clearing the box goes back to the calculated time.
     S.l = this.value.trim() && n > 0 ? Math.max(MIN_LEN, Math.min(max, n)) : 0;
     saved_(); syncPlan();
@@ -1070,7 +1134,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   }
   function planName() { return fileName().replace("session", "matches"); }
   $("mshare").addEventListener("click", function () {
-    withPlan(function (b) { shareFile(b, planName(), "Matches · " + court().name + " · " + whenLine()); });
+    withPlan(function (b) { shareFile(b, planName(), "Matches · " + court().name + " · " + planWhen()); });
   });
   $("msave").addEventListener("click", function () { withPlan(function (b) { download(b, planName()); }); });
   $("mlink").addEventListener("click", copyLink);
